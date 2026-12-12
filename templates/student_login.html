@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Entrar como formando{% endblock %}
+{% block content %}
+<div class="form-box">
+    <h1>Entrar na minha sala</h1>
+    <p class="muted">Introduz o número do B.I. que usaste na inscrição.</p>
+    <form method="post">
+        <label>Número do B.I.</label>
+        <input type="text" name="bi" required placeholder="Ex.: 004567890LA041">
+        <label>Password</label>
+        <input type="password" name="password" required>
+        <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+    <p class="muted small" style="margin-top:14px">
+        Ainda não tens sala? <a href="{{ url_for('index') }}">Escolhe um curso</a>.
+    </p>
+
+</div>
+{% endblock %}

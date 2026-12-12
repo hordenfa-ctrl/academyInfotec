@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Registo - Formador{% endblock %}
+{% block content %}
+<div class="form-box">
+    <h1 style="text-align:center;"><i class="fa-solid fa-user-plus"></i> Criar Conta de Formador</h1>
+    <p class="muted" style="text-align:center; margin-bottom: 20px;">Publica os teus cursos na plataforma.</p>
+    <form method="post">
+        <label>Nome Completo</label>
+        <input type="text" name="name" required>
+
+        <label>Email</label>
+        <input type="email" name="email" required>
+
+        <label>Password</label>
+        <input type="password" name="password" required>
+
+        <button class="btn btn-primary" type="submit" style="width:100%; margin-top:20px;">Registar</button>
+    </form>
+    <p class="muted small" style="text-align:center; margin-top:20px;">
+        Já tens conta? <a href="{{ url_for('trainer_login') }}" style="color: #2563eb; font-weight: bold;">Faz login</a>.
+    </p>
+</div>
+{% endblock %}

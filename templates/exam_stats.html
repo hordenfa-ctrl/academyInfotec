@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Estatísticas — {{ module.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('exam_config', module_id=module.id) }}">← Configuração</a>
+    <span>/ Estatísticas</span>
+</div>
+
+<h1>📈 Estatísticas da avaliação</h1>
+<p class="muted">{{ module.title }}</p>
+
+<div class="grid-stats">
+    <div class="stat-card">
+        <span class="stat-value">{{ stats.total_students }}</span>
+        <span class="stat-label">Formandos</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ stats.total_attempts }}</span>
+        <span class="stat-label">Tentativas</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ stats.avg_grade }}</span>
+        <span class="stat-label">Média /20</span>
+    </div>
+    <div class="stat-card {{ 'ok' if stats.approval_rate >= 50 else 'warn' }}">
+        <span class="stat-value">{{ stats.approval_rate }}%</span>
+        <span class="stat-label">Aprovação</span>
+    </div>
+</div>
+
+<h2 class="section-title">🏆 Melhores resultados (última tentativa)</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>#</th><th>Formando</th><th>Nota</th><th>Tentativa</th><th>Data</th></tr>
+        </thead>
+        <tbody>
+        {% for item in stats.best_results %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ item.r.enrollment.full_name }}</td>
+                <td>
+                    <strong class="{{ 'ok' if item.nota >= module.passing_grade else 'ko' }}">
+                        {{ item.nota }}/20
+                    </strong>
+                </td>
+                <td>{{ item.r.attempt }}</td>
+                <td>{{ item.r.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="muted">Ainda não há avaliações submetidas.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

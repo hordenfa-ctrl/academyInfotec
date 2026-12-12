@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Gerir — {{ course.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('trainer_dashboard') }}">← Painel</a>
+    <span>/ Gerir Curso</span>
+</div>
+
+<h1>{{ course.title }}</h1>
+<p class="muted">Código: {{ course.code }} · Categoria: {{ course.category }}</p>
+
+<div class="quick-links">
+    <a class="btn" href="{{ url_for('trainer_doubts', course_id=course.id) }}">
+        💬 Dúvidas {% if trainer_badge %}<span class="badge">{{ trainer_badge }}</span>{% endif %}
+    </a>
+    <a class="btn" href="{{ url_for('forum', course_id=course.id) }}">🗣️ Fórum</a>
+</div>
+
+<hr>
+<h2>➕ Adicionar módulo</h2>
+<form method="post" action="{{ url_for('add_module', course_id=course.id) }}" class="form-inline">
+    <input type="text" name="title" placeholder="Título do módulo" required>
+    <input type="number" name="order" placeholder="Ordem" min="1">
+    <button class="btn btn-primary" type="submit">Adicionar</button>
+</form>
+
+{% for m in modules %}
+<hr>
+<section class="module">
+    <h3>Módulo {{ m.order }} — {{ m.title }}
+        <a class="btn small" href="{{ url_for('exam_config', module_id=m.id) }}">⚙️ Avaliação</a>
+    </h3>
+
+    <h4>Materiais publicados ({{ m.materials|length }})</h4>
+    {% for mat in m.materials %}
+    <div class="material-row {{ 'is-today' if mat.is_today }}">
+        <div>
+            <strong>{{ {'text':'📝','pdf':'📄','audio':'🎧','video':'🎬','image':'🖼️'}[mat.type] }} {{ mat.title }}</strong>
+            <span class="muted small">— {{ mat.type|capitalize }} · 👁️ {{ mat.views|length }} vistas</span>
+            {% if mat.is_today %}<span class="badge">AULA DE HOJE</span>{% endif %}
+
+            <!-- NOVO: Mostra agendamento e restrição no painel do formador -->
+            {% if mat.publish_at %}
+                <br><small class="muted" style="color:#b45309;">🗓️ Agendado para: {{ mat.publish_at.strftime('%d/%m/%Y às %H:%M') }}</small>
+            {% endif %}
+            {% if mat.is_restricted %}
+                <br><small class="muted" style="color:#ef4444;">🔒 Restrito a alunos específicos</small>
+            {% endif %}
+        </div>
+        <div class="row-actions">
+            <form method="post" style="display:inline" action="{{ url_for('toggle_today', material_id=mat.id) }}">
+                <button class="btn small" type="submit">{{ '⭐ Remover' if mat.is_today else '⭐ Aula Hoje' }}</button>
+            </form>
+            <form method="post" style="display:inline" action="{{ url_for('delete_material', material_id=mat.id) }}" onsubmit="return confirm('Apagar este material?')">
+                <button class="btn small danger" type="submit">🗑️</button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <p class="muted">Sem materiais.</p>
+    {% endfor %}
+
+    <h4 style="margin-top:20px;">📤 Publicar / Agendar nova matéria</h4>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('add_material', module_id=m.id) }}" class="form-block">
+        <input type="text" name="title" placeholder="Título (ex.: Aula do dia 12/12)" required>
+        <input type="text" name="description" placeholder="Descrição curta (opcional)">
+
+        <select name="type" onchange="toggleType(this)">
+            {% for key, meta in material_types.items() %}
+                <option value="{{ key }}">{{ meta.icon }} {{ meta.label }}</option>
+            {% endfor %}
+        </select>
+
+        <textarea name="content" placeholder="Escreve o conteúdo da matéria..." style="display:block; width:100%"></textarea>
+        <input type="file" name="file" style="display:none; width:100%">
+
+        <!-- AGENDAMENTO E RESTRIÇÃO -->
+        <div style="width:100%; background:#f8fafc; padding:12px; border-radius:8px; border:1px dashed #cbd5e1; margin: 10px 0;">
+            <label style="font-weight:bold; color:#1e3a8a; margin-bottom:5px; display:block;">🗓️ Agendar Publicação (deixa vazio para publicar já)</label>
+            <input type="datetime-local" name="publish_at" style="width:100%; margin-bottom:15px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+
+            <label class="check" style="margin-bottom:5px; font-weight:bold; color:#1e3a8a;">
+                <input type="checkbox" name="is_restricted" id="chk_restrict_{{m.id}}" onchange="toggleRestrict('{{m.id}}')">
+                🔒 Restringir acesso (Apenas alunos selecionados verão)
+            </label>
+
+            <div id="students_{{m.id}}" style="display:none; max-height:150px; overflow-y:auto; padding-left:20px; background:#fff; border:1px solid #e5e7eb; border-radius:6px; padding:10px;">
+                {% for enr in m.course.enrollments %}
+                <label class="check" style="margin:4px 0;">
+                    <input type="checkbox" name="restricted_students" value="{{ enr.id }}">
+                    {{ enr.full_name }} (B.I. {{ enr.bi }})
+                </label>
+                {% else %}
+                <small class="muted">Nenhum aluno inscrito neste curso ainda.</small>
+                {% endfor %}
+            </div>
+        </div>
+
+        <label class="check"><input type="checkbox" name="is_today"> Marcar como <strong>Aula de Hoje</strong></label>
+        <button class="btn btn-primary" type="submit" style="width:100%;">Guardar Matéria</button>
+    </form>
+
+    <h4 style="margin-top:30px;">Questões da avaliação ({{ m.questions|length }})</h4>
+    {% for q in m.questions %}
+    <p>• {{ q.text }} — <em>Correta: {{ q.correct|upper }}</em></p>
+    {% endfor %}
+    <details>
+        <summary style="cursor:pointer; color:#2563eb; font-weight:bold;">➕ Adicionar questão</summary>
+        <form method="post" action="{{ url_for('add_question', module_id=m.id) }}" class="form-block" style="margin-top:10px;">
+            <textarea name="text" placeholder="Pergunta" required style="width:100%"></textarea>
+            <input type="text" name="option_a" placeholder="Opção A" required>
+            <input type="text" name="option_b" placeholder="Opção B" required>
+            <input type="text" name="option_c" placeholder="Opção C (opcional)">
+            <input type="text" name="option_d" placeholder="Opção D (opcional)">
+            <select name="correct">
+                <option value="a">Correta: A</option>
+                <option value="b">Correta: B</option>
+                <option value="c">Correta: C</option>
+                <option value="d">Correta: D</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Adicionar</button>
+        </form>
+    </details>
+</section>
+{% endfor %}
+
+<script>
+function toggleType(sel) {
+    const f = sel.closest('form');
+    const c = f.querySelector('textarea[name=content]');
+    const i = f.querySelector('input[type=file]');
+    if (sel.value === 'text') { c.style.display = 'block'; i.style.display = 'none'; }
+    else { c.style.display = 'none'; i.style.display = 'block'; }
+}
+function toggleRestrict(moduleId) {
+    const chk = document.getElementById('chk_restrict_' + moduleId);
+    const div = document.getElementById('students_' + moduleId);
+    div.style.display = chk.checked ? 'block' : 'none';
+}
+</script>
+{% endblock %}

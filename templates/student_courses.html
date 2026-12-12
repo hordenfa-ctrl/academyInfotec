@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Minhas salas{% endblock %}
+{% block content %}
+<h1>👋 Olá, {{ current.full_name }}</h1>
+<p class="muted">B.I. {{ current.bi }} · escolhe o curso onde queres entrar:</p>
+
+<div class="grid">
+{% for e in enrollments %}
+    <div class="card {{ 'card-active' if e.id == current.id }}">
+        <span class="tag">{{ e.course.category }}</span>
+        <h3>{{ e.course.title }}</h3>
+        <p class="muted small">{{ e.course.code }} ·
+            Formador: {{ e.course.trainer.name }}</p>
+        <p class="muted small">Último acesso:
+            {{ e.last_seen.strftime('%d/%m/%Y') if e.last_seen else '—' }}</p>
+
+        {% if e.id == current.id %}
+            <a class="btn btn-primary"
+               href="{{ url_for('student_room', enrollment_id=e.id) }}">
+                Continuar
+            </a>
+        {% else %}
+            <a class="btn"
+               href="{{ url_for('activate_enrollment', enrollment_id=e.id) }}">
+                Entrar neste curso
+            </a>
+        {% endif %}
+    </div>
+{% endfor %}
+</div>
+
+<div class="quick-links" style="margin-top:20px">
+    <a class="btn" href="{{ url_for('certificates_list', enrollment_id=current.id) }}">
+        🏆 Os meus certificados
+    </a>
+    <a class="btn" href="{{ url_for('change_password', enrollment_id=current.id) }}">
+        🔐 Alterar password
+    </a>
+</div>
+{% endblock %}

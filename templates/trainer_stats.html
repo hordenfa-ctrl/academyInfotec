@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Estatísticas Globais{% endblock %}
+{% block content %}
+<h1>📊 Estatísticas globais</h1>
+<p class="muted">Visão agregada de todos os teus cursos.</p>
+
+<div class="grid-stats">
+    <div class="stat-card"><span class="stat-value">{{ total_courses }}</span><span class="stat-label">Cursos</span></div>
+    <div class="stat-card"><span class="stat-value">{{ total_students }}</span><span class="stat-label">Formandos</span></div>
+    <div class="stat-card"><span class="stat-value">{{ total_attempts }}</span><span class="stat-label">Avaliações</span></div>
+    <div class="stat-card"><span class="stat-value">{{ avg_grade }}</span><span class="stat-label">Média /20</span></div>
+    <div class="stat-card {{ 'ok' if approval_rate >= 50 else 'warn' }}">
+        <span class="stat-value">{{ approval_rate }}%</span>
+        <span class="stat-label">Aprovação</span>
+    </div>
+    <div class="stat-card"><span class="stat-value">{{ certs_issued }}</span><span class="stat-label">Certificados</span></div>
+    <div class="stat-card {{ 'warn' if pending_doubts else '' }}">
+        <span class="stat-value">{{ pending_doubts }}</span>
+        <span class="stat-label">Dúvidas pendentes</span>
+    </div>
+    <div class="stat-card"><span class="stat-value">{{ forum_posts }}</span><span class="stat-label">Tópicos fórum</span></div>
+</div>
+
+<h2 class="section-title">📚 Por curso</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Curso</th><th>Formandos</th><th>Avaliações</th>
+                <th>Média</th><th>Certificados</th><th>Tópicos</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in per_course %}
+            <tr>
+                <td>
+                    <strong>{{ item.course.title }}</strong><br>
+                    <span class="muted small">{{ item.course.code }}</span>
+                </td>
+                <td>{{ item.students }}</td>
+                <td>{{ item.attempts }}</td>
+                <td>{{ item.avg_grade }}/20</td>
+                <td>{{ item.certs }}</td>
+                <td>{{ item.posts }}</td>
+                <td class="row-actions">
+                    <a class="btn small" href="{{ url_for('course_manage', course_id=item.course.id) }}">Gerir</a>
+                    <a class="btn small" href="{{ url_for('forum', course_id=item.course.id) }}">Fórum</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="7" class="muted">Ainda não tens cursos.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

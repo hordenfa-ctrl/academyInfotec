@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ material.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('student_room', enrollment_id=enrollment.id) }}">← Voltar à sala</a>
+    <span>/ Módulo {{ module.order }} — {{ module.title }}</span>
+</div>
+
+<article class="material-view">
+    <span class="tag">{{ {'text':'📝 Conteúdo','pdf':'📄 PDF','audio':'🎧 Áudio',
+                         'video':'🎬 Vídeo','image':'🖼️ Imagem'}[material.type] }}</span>
+    <h1>{{ material.title }}</h1>
+    {% if material.description %}
+        <p class="muted">{{ material.description }}</p>
+    {% endif %}
+
+    <hr>
+
+    {% set file_url = url_for('static', filename='uploads/' + material.file_path) if material.file_path else '' %}
+
+    {% if material.type == 'text' %}
+        <div class="text-content">{{ material.content }}</div>
+
+    {% elif material.type == 'pdf' %}
+        <iframe class="embed" src="{{ file_url }}"></iframe>
+        <a class="btn btn-primary" target="_blank" href="{{ file_url }}">
+            📄 Abrir PDF em nova aba
+        </a>
+
+    {% elif material.type == 'audio' %}
+        <audio controls style="width:100%" src="{{ file_url }}"></audio>
+
+    {% elif material.type == 'video' %}
+        <video controls class="embed" src="{{ file_url }}"></video>
+
+    {% elif material.type == 'image' %}
+        <img class="embed" src="{{ file_url }}" alt="{{ material.title }}">
+
+    {% endif %}
+
+    <div class="material-footer">
+        <span class="ok">✓ Material marcado como estudado</span>
+        <div class="nav-materials">
+            {% if prev_mat %}
+            <a class="btn" href="{{ url_for('view_material', enrollment_id=enrollment.id, material_id=prev_mat.id) }}">← Anterior</a>
+            {% endif %}
+            {% if next_mat %}
+            <a class="btn btn-primary" href="{{ url_for('view_material', enrollment_id=enrollment.id, material_id=next_mat.id) }}">Próximo →</a>
+            {% endif %}
+        </div>
+    </div>
+</article>
+{% endblock %}

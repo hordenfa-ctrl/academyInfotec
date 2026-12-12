@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Gerir Carrossel{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('trainer_dashboard') }}">← Painel</a>
+    <span>/ Carrossel da Página Inicial</span>
+</div>
+
+<h1>🖼️ Gerir Carrossel (Administrador Principal)</h1>
+<p class="muted">Faz o upload das imagens que aparecem no topo da página inicial.</p>
+
+<div class="grid-2">
+    <div class="panel">
+        <h3>➕ Adicionar Imagem</h3>
+        <form method="post" enctype="multipart/form-data">
+            <label>Imagem (JPG/PNG)</label>
+            <input type="file" name="image" accept="image/*" required>
+            
+            <label>Título (opcional)</label>
+            <input type="text" name="title" placeholder="Ex.: Novas Oportunidades">
+            
+            <label>Subtítulo (opcional)</label>
+            <input type="text" name="subtitle" placeholder="Ex.: Inscreve-te já no curso de...">
+            
+            <label>Link (opcional)</label>
+            <input type="text" name="link_url" placeholder="Ex.: /curso/1/inscrever">
+            
+            <button class="btn btn-primary" type="submit">Adicionar</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h3>Imagens Ativas ({{ images|length }})</h3>
+        {% for img in images %}
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; background:#f8fafc; padding:10px; border-radius:8px;">
+            <img src="{{ url_for('static', filename='uploads/carousel/' + img.image_file) }}" style="width:100px; height:60px; object-fit:cover; border-radius:6px;">
+            <div style="flex:1;">
+                <strong>{{ img.title or 'Sem título' }}</strong><br>
+                <small class="muted">{{ img.created_at.strftime('%d/%m/%Y') }}</small>
+            </div>
+            <form method="post" action="{{ url_for('delete_carousel', img_id=img.id) }}" onsubmit="return confirm('Apagar?')">
+                <button class="btn small danger" type="submit">🗑️</button>
+            </form>
+        </div>
+        {% else %}
+        <p class="muted">Ainda não há imagens no carrossel.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

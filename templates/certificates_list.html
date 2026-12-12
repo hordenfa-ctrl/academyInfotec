@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Meus certificados{% endblock %}
+{% block content %}
+<h1><i class="fa-solid fa-award" style="color: #fbbf24;"></i> Os meus certificados</h1>
+<p class="muted">{{ enrollment.full_name }} · B.I. {{ enrollment.bi }}</p>
+
+<div class="grid">
+{% for item in certs %}
+    <div class="card">
+        <span class="tag">{{ item.enrollment.course.category }}</span>
+        <h3>{{ item.enrollment.course.title }}</h3>
+        <p class="muted small">Código: {{ item.enrollment.course.code }}</p>
+
+        {% if item.cert %}
+            <span class="badge ok" style="background: #10b981; color: white;">
+                Emitido em {{ item.cert.issued_at.strftime('%d/%m/%Y') }}
+            </span>
+            <div class="quick-links" style="margin-top:8px">
+                <a class="btn small" href="{{ url_for('certificate_pdf', enrollment_id=item.enrollment.id) }}">
+                    <i class="fa-solid fa-download"></i> PDF
+                </a>
+                <a class="btn small" href="{{ url_for('certificate_verify', code=item.cert.code) }}">
+                    <i class="fa-solid fa-magnifying-glass"></i> Verificar
+                </a>
+            </div>
+        {% elif item.eligible %}
+            <span class="badge" style="background: #3b82f6; color: white;">Pronto a Emitir</span>
+            <a class="btn btn-primary" href="{{ url_for('certificate_view', enrollment_id=item.enrollment.id) }}">
+                Ver certificado
+            </a>
+        {% else %}
+            <!-- Se não está elegível, mostramos o que falta -->
+            {% if not item.exam_passed %}
+                <span class="badge pending" style="background: #f59e0b; color: white;">Notas Pendentes</span>
+            {% elif not item.payment_approved %}
+                <span class="badge" style="background: #ef4444; color: white;">Pagamento Pendente</span>
+            {% endif %}
+
+            <a class="btn" href="{{ url_for('certificate_view', enrollment_id=item.enrollment.id) }}">
+                Ver requisitos
+            </a>
+        {% endif %}
+    </div>
+{% endfor %}
+</div>
+{% endblock %}

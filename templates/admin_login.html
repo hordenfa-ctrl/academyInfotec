@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Login - Super Administrador{% endblock %}
+{% block content %}
+<div class="form-box" style="border-top: 5px solid #fbbf24;">
+    <h1 style="text-align:center;"><i class="fa-solid fa-shield-halved" style="color: #fbbf24;"></i></h1>
+    <h2 style="text-align:center; margin-bottom: 20px;">Acesso Restrito</h2>
+    <p class="muted" style="text-align:center;">Apenas para Super Administradores</p>
+    
+    <form method="post">
+        <label>Email de Admin</label>
+        <input type="email" name="email" required placeholder="admin@cursos.com">
+        <label>Password</label>
+        <input type="password" name="password" required>
+        <button class="btn btn-primary" type="submit" style="width:100%; margin-top:20px; background:#0f172a;"><i class="fa-solid fa-unlock"></i> Entrar no Painel</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Inscrição{% endblock %}
+{% block content %}
+<div class="form-box">
+    <span class="tag">{{ course.category }}</span>
+    <h1>{{ course.title }}</h1>
+    <p class="muted">{{ course.description }}</p>
+    <hr>
+    <h2>Criar a minha sala privada</h2>
+    <p class="muted small">Basta o nome completo e o número do B.I.
+       Se já te inscreveste antes, entras na mesma sala.</p>
+
+    <form method="post" novalidate>
+        <label>Nome completo</label>
+        <input type="text" name="full_name" value="{{ full_name }}"
+           required placeholder="Ex.: João Silva">
+
+        <label>Número do B.I.</label>
+        <input type="text" name="bi" value="{{ bi }}" required
+           placeholder="Ex.: 004567890LA041"
+           pattern="[A-Za-z0-9]{8,15}">
+        <small class="muted">
+        Formato aceito: 9 dígitos + 2 letras + 3 dígitos.
+        </small>
+
+        <label>Password</label>
+        <input type="password" name="password" required minlength="6"
+           placeholder="Mínimo 6 caracteres">
+
+        <label>Confirmar password</label>
+        <input type="password" name="password2" required minlength="6">
+
+        <button type="submit" class="btn btn-primary">
+            Criar a minha sala
+        </button>
+    </form>
+
+</div>
+{% endblock %}

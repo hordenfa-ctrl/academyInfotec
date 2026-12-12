@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Gestão de Pagamentos{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('trainer_dashboard') }}">← Painel</a>
+    <span>/ Super Admin</span>
+</div>
+
+<h1><i class="fa-solid fa-crown" style="color: #fbbf24;"></i> Validação de Pagamentos</h1>
+<p class="muted">Aprova os comprovativos para desbloquear os certificados dos formandos.</p>
+
+<div class="table-wrap" style="margin-top:20px;">
+    <table>
+        <thead>
+            <tr>
+                <th>Formando</th>
+                <th>Curso</th>
+                <th>Data</th>
+                <th>Comprovativo</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for p in payments %}
+            <tr>
+                <td>
+                    <strong>{{ p.enrollment.full_name }}</strong><br>
+                    <small class="muted">B.I. {{ p.enrollment.bi }}</small>
+                </td>
+                <td>{{ p.enrollment.course.title }}</td>
+                <td>{{ p.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                <td>
+                    <a href="{{ url_for('static', filename='uploads/payments/' + p.receipt_path) }}" target="_blank" class="btn small">
+                        <i class="fa-solid fa-eye"></i> Ver Ficheiro
+                    </a>
+                </td>
+                <td>
+                    <form method="post" action="{{ url_for('admin_approve_payment', pay_id=p.id, action='aprovar') }}" style="display:inline;">
+                        <button class="btn small" style="background:#d1fae5; color:#065f46;" type="submit"><i class="fa-solid fa-check"></i> Aprovar</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin_approve_payment', pay_id=p.id, action='rejeitar') }}" style="display:inline;">
+                        <button class="btn small danger" type="submit"><i class="fa-solid fa-xmark"></i> Rejeitar</button>
+                    </form>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="muted" style="text-align:center;">Nenhum pagamento pendente para validação.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

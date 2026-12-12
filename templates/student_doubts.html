@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Minhas dúvidas{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('student_room', enrollment_id=enrollment.id) }}">← Voltar à sala</a>
+    <span>/ Dúvidas</span>
+</div>
+
+<h1>💬 As minhas dúvidas</h1>
+<p class="muted">Curso: {{ enrollment.course.title }} · Formando: {{ enrollment.full_name }}</p>
+
+<div class="tabs">
+    <a class="tab {{ 'active' if filtro=='todas' }}"
+       href="{{ url_for('student_doubts', enrollment_id=enrollment.id, estado='todas') }}">Todas</a>
+    <a class="tab {{ 'active' if filtro=='pendentes' }}"
+       href="{{ url_for('student_doubts', enrollment_id=enrollment.id, estado='pendentes') }}">⏳ Pendentes</a>
+    <a class="tab {{ 'active' if filtro=='respondidas' }}"
+       href="{{ url_for('student_doubts', enrollment_id=enrollment.id, estado='respondidas') }}">✅ Respondidas</a>
+    <a class="tab {{ 'active' if filtro=='resolvidas' }}"
+       href="{{ url_for('student_doubts', enrollment_id=enrollment.id, estado='resolvidas') }}">🎯 Resolvidas</a>
+</div>
+
+<form method="post" action="{{ url_for('ask_doubt', enrollment_id=enrollment.id) }}"
+      class="form-block">
+    <select name="module_id">
+        <option value="">(Geral)</option>
+        {% for m in modules %}
+            <option value="{{ m.id }}">Módulo {{ m.order }} — {{ m.title }}</option>
+        {% endfor %}
+    </select>
+    <textarea name="text" required placeholder="Escreve a tua dúvida..."
+              style="width:100%"></textarea>
+    <button class="btn btn-primary" type="submit">Enviar dúvida</button>
+</form>
+
+{% for d in doubts %}
+<div class="doubt-card">
+    <div class="doubt-header">
+        <span class="muted small">{{ d.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+        {% if d.module %}<span class="tag">{{ d.module.title }}</span>{% else %}<span class="tag">Geral</span>{% endif %}
+        {% if d.resolved %}<span class="badge ok">Resolvida</span>
+        {% elif d.answer %}<span class="badge">Respondida</span>
+        {% else %}<span class="badge pending">Pendente</span>{% endif %}
+    </div>
+    <p class="doubt-question">🗨️ {{ d.text }}</p>
+    {% if d.answer %}
+    <div class="doubt-answer">
+        <strong>👨🏫 Resposta do formador:</strong>
+        <p>{{ d.answer }}</p>
+    </div>
+    {% if not d.resolved %}
+    <form method="post" style="display:inline"
+          action="{{ url_for('doubt_mark_resolved', enrollment_id=enrollment.id, doubt_id=d.id) }}">
+        <button class="btn small" type="submit">✔ Marcar como resolvida</button>
+    </form>
+    {% endif %}
+    {% else %}
+    <p class="pending">⏳ A aguardar resposta…</p>
+    {% endif %}
+</div>
+{% else %}
+<p class="muted">Sem dúvidas neste filtro.</p>
+{% endfor %}
+{% endblock %}

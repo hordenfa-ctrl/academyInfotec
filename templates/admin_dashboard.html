@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Painel do Super Admin{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <span>Área do Super Administrador</span>
+</div>
+
+<h1><i class="fa-solid fa-shield-halved" style="color: #fbbf24;"></i> Visão Global do Sistema</h1>
+<p class="muted">Bem-vindo, {{ admin.name }}. Aqui podes gerir a plataforma.</p>
+
+<!-- Atalhos Rápidos de Admin -->
+<div class="quick-links" style="margin-bottom: 30px;">
+    <a class="btn btn-primary" href="{{ url_for('admin_payments') }}" style="background: #f59e0b; color: #fff;">
+        <i class="fa-solid fa-file-invoice-dollar"></i> Validar Pagamentos
+    </a>
+    <a class="btn btn-primary" href="{{ url_for('admin_carousel') }}" style="background: #3b82f6; color: #fff;">
+        <i class="fa-solid fa-images"></i> Gerir Carrossel
+    </a>
+</div>
+
+<!-- Estatísticas Globais -->
+<div class="grid-stats">
+    <div class="stat-card"><span class="stat-value">{{ stats.total_courses }}</span><span class="stat-label">Cursos na Plataforma</span></div>
+    <div class="stat-card"><span class="stat-value">{{ stats.total_students }}</span><span class="stat-label">Total de Formandos</span></div>
+    <div class="stat-card {{ 'warn' if stats.pending_doubts else '' }}"><span class="stat-value">{{ stats.pending_doubts }}</span><span class="stat-label">Dúvidas Pendentes</span></div>
+    <div class="stat-card ok"><span class="stat-value">{{ stats.certs_issued }}</span><span class="stat-label">Certificados Emitidos</span></div>
+</div>
+
+<h2 class="section-title">Todos os Cursos da Plataforma</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Curso</th><th>Formador</th><th>Formandos</th><th>Certificados</th><th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in stats.per_course %}
+            <tr>
+                <td>
+                    <strong>{{ item.course.title }}</strong><br>
+                    <span class="muted small">{{ item.course.code }}</span>
+                </td>
+                <td>{{ item.course.trainer.name }}</td>
+                <td>{{ item.students }}</td>
+                <td>{{ item.certs }}</td>
+                <td>
+                    <!-- Como admin, podes entrar na gestão do curso -->
+                    <a class="btn small" href="{{ url_for('course_manage', course_id=item.course.id) }}">Ver Curso</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="muted">Nenhum curso criado ainda.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

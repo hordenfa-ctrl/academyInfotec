@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('forum', course_id=course.id) }}">← Fórum</a>
+    <span>/ {{ post.title }}</span>
+</div>
+
+<article class="forum-post">
+    <div class="forum-post-header">
+        <h1>{% if post.is_pinned %}📌{% endif %} {{ post.title }}</h1>
+        <p class="muted small">
+            por <strong>{{ post.enrollment.full_name }}</strong>
+            · {{ post.created_at.strftime('%d/%m/%Y %H:%M') }}
+        </p>
+    </div>
+    <div class="forum-post-body">{{ post.text }}</div>
+
+    {% if role == 'trainer' or (role == 'student' and post.enrollment_id == user.id) %}
+    <div class="forum-actions">
+        {% if role == 'trainer' %}
+        <form method="post" style="display:inline"
+              action="{{ url_for('forum_pin', course_id=course.id, post_id=post.id) }}">
+            <button class="btn small" type="submit">
+                {{ '📌 Desafixar' if post.is_pinned else '📌 Fixar' }}
+            </button>
+        </form>
+        {% endif %}
+        <form method="post" style="display:inline"
+              action="{{ url_for('forum_delete', course_id=course.id, post_id=post.id) }}"
+              onsubmit="return confirm('Apagar este tópico?')">
+            <button class="btn small danger" type="submit">🗑️ Apagar</button>
+        </form>
+    </div>
+    {% endif %}
+</article>
+
+<h2 class="section-title">💬 Respostas ({{ post.replies|length }})</h2>
+
+{% for r in post.replies %}
+<div class="forum-reply {{ 'trainer-reply' if r.trainer_id }}">
+    <div class="forum-reply-header">
+        {% if r.trainer_id %}
+            <strong>👨🏫 {{ r.trainer.name }} <span class="badge">Formador</span></strong>
+        {% else %}
+            <strong>{{ r.enrollment.full_name }}</strong>
+        {% endif %}
+        <span class="muted small">{{ r.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+    </div>
+    <p>{{ r.text }}</p>
+</div>
+{% else %}
+<p class="muted">Ainda sem respostas.</p>
+{% endfor %}
+
+<form method="post" class="form-block" style="margin-top:16px">
+    <textarea name="text" rows="3" required
+              placeholder="Escreve a tua resposta..."
+              style="width:100%"></textarea>
+    <button class="btn btn-primary" type="submit">Responder</button>
+</form>
+{% endblock %}

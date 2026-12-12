@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Dúvidas — {{ course.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('course_manage', course_id=course.id) }}">← {{ course.title }}</a>
+    <span>/ Dúvidas</span>
+</div>
+
+<h1>💬 Dúvidas dos formandos</h1>
+
+<div class="tabs">
+    <a class="tab {{ 'active' if filtro=='pendentes' }}"
+       href="{{ url_for('trainer_doubts', course_id=course.id, estado='pendentes') }}">⏳ Pendentes</a>
+    <a class="tab {{ 'active' if filtro=='respondidas' }}"
+       href="{{ url_for('trainer_doubts', course_id=course.id, estado='respondidas') }}">✅ Respondidas</a>
+    <a class="tab {{ 'active' if filtro=='resolvidas' }}"
+       href="{{ url_for('trainer_doubts', course_id=course.id, estado='resolvidas') }}">🎯 Resolvidas</a>
+    <a class="tab {{ 'active' if filtro=='todas' }}"
+       href="{{ url_for('trainer_doubts', course_id=course.id, estado='todas') }}">Todas</a>
+</div>
+
+{% for d in doubts %}
+<div class="doubt-card">
+    <div class="doubt-header">
+        <strong>{{ d.enrollment.full_name }}</strong>
+        <span class="muted small">(B.I. {{ d.enrollment.bi }})</span>
+        <span class="muted small">{{ d.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+        {% if d.module %}<span class="tag">{{ d.module.title }}</span>{% else %}<span class="tag">Geral</span>{% endif %}
+        {% if d.resolved %}<span class="badge ok">Resolvida</span>
+        {% elif d.answer %}<span class="badge">Respondida</span>
+        {% else %}<span class="badge pending">Pendente</span>{% endif %}
+    </div>
+    <p class="doubt-question">🗨️ {{ d.text }}</p>
+    {% if d.answer %}
+    <div class="doubt-answer">
+        <strong>Resposta:</strong> {{ d.answer }}
+    </div>
+    {% else %}
+    <form method="post" action="{{ url_for('answer_doubt', doubt_id=d.id) }}"
+          class="form-inline">
+        <input type="text" name="answer" placeholder="Escreve a resposta..." required>
+        <button class="btn btn-primary" type="submit">Responder</button>
+    </form>
+    {% endif %}
+</div>
+{% else %}
+<p class="muted">Sem dúvidas neste filtro.</p>
+{% endfor %}
+{% endblock %}

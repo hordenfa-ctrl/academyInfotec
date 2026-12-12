@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Novo tópico{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('forum', course_id=course.id) }}">← Fórum</a>
+    <span>/ Novo tópico</span>
+</div>
+
+<div class="form-box" style="max-width:720px">
+    <h1>Novo tópico</h1>
+    <p class="muted">Curso: {{ course.title }}</p>
+    <form method="post">
+        <label>Título</label>
+        <input type="text" name="title" required maxlength="200">
+        <label>Mensagem</label>
+        <textarea name="text" rows="6" required></textarea>
+        <button class="btn btn-primary" type="submit">Publicar tópico</button>
+    </form>
+</div>
+{% endblock %}

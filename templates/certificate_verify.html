@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Verificar certificado{% endblock %}
+{% block content %}
+<div class="form-box" style="max-width:640px">
+    {% if valid %}
+        <h1>✅ Certificado válido</h1>
+        <div class="cert-verify">
+            <p><strong>Titular:</strong> {{ enrollment.full_name }}</p>
+            <p><strong>B.I.:</strong> {{ enrollment.bi }}</p>
+            <p><strong>Curso:</strong> {{ cert.course.title }}</p>
+            <p><strong>Formador:</strong> {{ cert.course.trainer.name }}</p>
+            <p><strong>Emitido em:</strong>
+                {{ cert.issued_at.strftime('%d/%m/%Y às %H:%M') }}</p>
+            <p><strong>Código:</strong> {{ cert.code }}</p>
+        </div>
+
+        <div class="sig-box {{ 'ok' if sig_valid else 'warn' }}">
+            {% if sig_valid %}
+                ✅ <strong>Assinatura digital verificada</strong>
+                <p class="muted small">
+                    Hash SHA-256 confere — o certificado não foi alterado.
+                </p>
+            {% else %}
+                ⚠️ <strong>Assinatura digital inválida</strong>
+                <p class="muted small">
+                    Os dados do certificado foram alterados.
+                </p>
+            {% endif %}
+            <code class="sig-code">{{ cert.signature_hash }}</code>
+        </div>
+    {% else %}
+        <h1>❌ Certificado inválido</h1>
+        <p class="muted">
+            O código <strong>{{ request.view_args.code }}</strong>
+            não corresponde a nenhum certificado emitido.
+        </p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Fórum — {{ course.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    {% if role == 'student' %}
+        <a href="{{ url_for('student_room', enrollment_id=user.id) }}">← Voltar à sala</a>
+    {% else %}
+        <a href="{{ url_for('course_manage', course_id=course.id) }}">← {{ course.title }}</a>
+    {% endif %}
+    <span>/ Fórum</span>
+</div>
+
+<div class="forum-header">
+    <h1>🗣️ Fórum de turma</h1>
+    <p class="muted">{{ course.title }}</p>
+    {% if role == 'student' %}
+    <a class="btn btn-primary"
+       href="{{ url_for('forum_new', course_id=course.id) }}">
+        ➕ Novo tópico
+    </a>
+    {% endif %}
+</div>
+
+<div class="forum-list">
+    {% for p in posts %}
+    <a class="forum-item {{ 'pinned' if p.is_pinned }}"
+       href="{{ url_for('forum_post', course_id=course.id, post_id=p.id) }}">
+        <div class="forum-item-main">
+            <h3>{% if p.is_pinned %}📌{% endif %} {{ p.title }}</h3>
+            <p class="muted small">
+                por <strong>{{ p.enrollment.full_name }}</strong>
+                · {{ p.created_at.strftime('%d/%m/%Y %H:%M') }}
+                · 💬 {{ p.replies|length }} resposta(s)
+            </p>
+            <p class="muted small">{{ p.text[:140] }}{% if p.text|length > 140 %}…{% endif %}</p>
+        </div>
+    </a>
+    {% else %}
+    <p class="muted">Ainda não há tópicos. Sê o primeiro a publicar!</p>
+    {% endfor %}
+</div>
+{% endblock %}

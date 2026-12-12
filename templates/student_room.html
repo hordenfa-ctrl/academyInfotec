@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Minha sala — {{ enrollment.course.title }}{% endblock %}
+{% block content %}
+
+<div class="room-header">
+    <div class="room-header-top">
+        <div>
+            <h1>{{ enrollment.course.title }}</h1>
+            <p>Formando: <strong>{{ enrollment.full_name }}</strong> · B.I.: {{ enrollment.bi }}</p>
+            <p class="muted">Formador: {{ enrollment.course.trainer.name }}</p>
+        </div>
+        <a class="btn" href="{{ url_for('student_logout') }}">Sair</a>
+    </div>
+
+    <div class="progress-wrap">
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: {{ progress }}%"></div>
+        </div>
+        <p class="muted small">
+            Progresso: {{ viewed_count }}/{{ total_materials }} materiais disponíveis ({{ progress }}%)
+        </p>
+    </div>
+</div>
+
+<div class="quick-links">
+    <a class="btn" href="{{ url_for('forum', course_id=enrollment.course.id) }}">🗣️ Fórum de turma</a>
+    <a class="btn" href="{{ url_for('certificate_view', enrollment_id=enrollment.id) }}">🏆 Certificado</a>
+    <a class="btn" href="{{ url_for('certificates_list', enrollment_id=enrollment.id) }}">🎓 Todos os certificados</a>
+    <a class="btn" href="{{ url_for('student_courses') }}">📚 As minhas salas</a>
+    <a class="btn" href="{{ url_for('change_password', enrollment_id=enrollment.id) }}">🔐 Password</a>
+</div>
+<!-- GESTÃO DE DOCUMENTOS E PAGAMENTO -->
+<div class="grid-2" style="margin-bottom: 30px;">
+    <!-- Documentos Pessoais -->
+    <div class="panel">
+        <h3><i class="fa-solid fa-folder-open"></i> Os Meus Documentos</h3>
+        <p class="muted small">Anexa os teus documentos para validação da matrícula.</p>
+
+        <div class="doc-status">
+            <span>B.I. / Passaporte:</span>
+            {% if enrollment.bi_doc_path %}
+                <a href="{{ url_for('static', filename='uploads/documents/' + enrollment.bi_doc_path) }}" target="_blank" class="badge ok"><i class="fa-solid fa-check"></i> Anexado</a>
+            {% else %}
+                <span class="badge pending">Pendente</span>
+            {% endif %}
+        </div>
+
+        <div class="doc-status">
+            <span>Certificado Anterior:</span>
+            {% if enrollment.cert_doc_path %}
+                <a href="{{ url_for('static', filename='uploads/documents/' + enrollment.cert_doc_path) }}" target="_blank" class="badge ok"><i class="fa-solid fa-check"></i> Anexado</a>
+            {% else %}
+                <span class="badge pending">Pendente</span>
+            {% endif %}
+        </div>
+
+        <form method="post" action="{{ url_for('upload_documents', enrollment_id=enrollment.id) }}" enctype="multipart/form-data" class="form-inline" style="margin-top:15px;">
+            <select name="doc_type">
+                <option value="bi">B.I. / Passaporte</option>
+                <option value="certificado">Certificado Anterior</option>
+            </select>
+            <input type="file" name="file" accept=".pdf,image/*" required>
+            <button class="btn btn-primary" type="submit">Anexar</button>
+        </form>
+    </div>
+
+    <!-- Pagamento -->
+    <div class="panel">
+        <h3><i class="fa-solid fa-file-invoice-dollar"></i> Pagamento e Certificado</h3>
+        {% set my_payment = enrollment.payments|sort(attribute='created_at')|last %}
+
+        {% if my_payment %}
+            {% if my_payment.status == 'approved' %}
+                <p class="ok"><i class="fa-solid fa-circle-check"></i> <strong>Pagamento Aprovado!</strong> O teu certificado está desbloqueado.</p>
+            {% elif my_payment.status == 'pending' %}
+                <p class="pending"><i class="fa-solid fa-clock"></i> <strong>Aguarda Validação.</strong> O Administrador está a verificar o teu comprovativo.</p>
+            {% else %}
+                <p class="ko"><i class="fa-solid fa-circle-xmark"></i> <strong>Comprovativo Rejeitado.</strong> Por favor, envia novamente um comprovativo válido.</p>
+            {% endif %}
+            <a href="{{ url_for('static', filename='uploads/payments/' + my_payment.receipt_path) }}" target="_blank" class="btn small" style="margin-bottom:10px;">Ver o meu comprovativo</a>
+        {% else %}
+            <p class="muted small">Para emitir o certificado, precisas de pagar a taxa do curso e anexar o comprovativo.</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('upload_payment', enrollment_id=enrollment.id) }}" enctype="multipart/form-data" class="form-inline" style="margin-top:10px;">
+            <input type="file" name="receipt" accept=".pdf,image/*" required>
+            <button class="btn btn-primary" type="submit"><i class="fa-solid fa-upload"></i> Enviar Comprovativo</button>
+        </form>
+    </div>
+</div>
+
+{% if today_materials %}
+<section class="today-section">
+    <h2>⭐ Aula de Hoje</h2>
+    <div class="grid">
+        {% for mat in today_materials %}
+        <a class="material-card today" href="{{ url_for('view_material', enrollment_id=enrollment.id, material_id=mat.id) }}">
+            <span class="mat-icon">{{ {'text':'📝','pdf':'📄','audio':'🎧','video':'🎬','image':'🖼️'}[mat.type] }}</span>
+            <div>
+                <h4>{{ mat.title }}</h4>
+                {% if mat.description %}<p class="muted small">{{ mat.description }}</p>{% endif %}
+                <span class="badge">NOVO</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<h2 class="section-title">📚 Módulos do curso</h2>
+
+{% for m in modules %}
+<section class="module">
+    <h3>Módulo {{ m.order }} — {{ m.title }}</h3>
+
+    {% if m.visible_materials %}
+    <div class="grid">
+        {% for mat in m.visible_materials %}
+        <a class="material-card {{ 'viewed' if mat.id in viewed_ids else '' }}" href="{{ url_for('view_material', enrollment_id=enrollment.id, material_id=mat.id) }}">
+            <span class="mat-icon">{{ {'text':'📝','pdf':'📄','audio':'🎧','video':'🎬','image':'🖼️'}[mat.type] }}</span>
+            <div>
+                <h4>{{ mat.title }}</h4>
+                <p class="muted small">
+                    {{ {'text':'Conteúdo','pdf':'PDF','audio':'Áudio','video':'Vídeo','image':'Imagem'}[mat.type] }}
+                    {% if mat.id in viewed_ids %}· <strong>✓ Estudado</strong>{% endif %}
+                </p>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">Ainda sem materiais disponíveis para ti neste módulo.</p>
+    {% endif %}
+
+    {% if m.questions %}
+        {% set last = results.get(m.id) %}
+        {% if last %}
+            {% set nota = (last.score / last.total * 20) | round(1) %}
+            <p class="{{ 'ok' if nota >= m.passing_grade else 'ko' }}">
+                {{ '✅' if nota >= m.passing_grade else '❌' }} Nota: <strong>{{ nota }}/20</strong> (mín. {{ m.passing_grade }})
+                <a class="btn small" href="{{ url_for('exam_result', enrollment_id=enrollment.id, result_id=last.id) }}">Ver detalhe</a>
+            </p>
+        {% else %}
+            <a href="{{ url_for('exam', enrollment_id=enrollment.id, module_id=m.id) }}" class="btn btn-primary" style="margin-top:15px;">🎯 Fazer avaliação do módulo</a>
+        {% endif %}
+    {% endif %}
+</section>
+{% endfor %}
+
+<h2 class="section-title">
+    💬 As minhas dúvidas
+    {% if student_badge %}<span class="badge">{{ student_badge }} nova(s)</span>{% endif %}
+</h2>
+
+<form method="post" action="{{ url_for('ask_doubt', enrollment_id=enrollment.id) }}" class="form-inline">
+    <select name="module_id">
+        <option value="">(Geral)</option>
+        {% for m in modules %}
+            <option value="{{ m.id }}">{{ m.title }}</option>
+        {% endfor %}
+    </select>
+    <textarea name="text" required placeholder="Escreve aqui a tua dúvida..."></textarea>
+    <button type="submit" class="btn btn-primary">Enviar dúvida</button>
+</form>
+
+{% set ultimas = enrollment.doubts|sort(attribute='created_at', reverse=true) %}
+{% for d in ultimas[:3] %}
+<div class="doubt">
+    <p><strong>🗨️ Dúvida:</strong> {{ d.text }}</p>
+    {% if d.answer %}
+        <p class="answer"><strong>👨🏫 Resposta:</strong> {{ d.answer }}</p>
+    {% else %}
+        <p class="pending">⏳ A aguardar resposta…</p>
+    {% endif %}
+</div>
+{% endfor %}
+
+{% if enrollment.doubts %}
+<a class="btn" href="{{ url_for('student_doubts', enrollment_id=enrollment.id) }}">Ver todas as dúvidas →</a>
+{% endif %}
+{% endblock %}

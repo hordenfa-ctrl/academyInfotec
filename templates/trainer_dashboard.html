@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Painel do Formador{% endblock %}
+{% block content %}
+<h1>Olá, {{ trainer.name }} 👋</h1>
+<p class="muted">Os teus cursos publicados:</p>
+
+<div class="grid">
+    {% for c in courses %}
+    <div class="card">
+        <h3>{{ c.title }}</h3>
+        <p class="muted">Código: {{ c.code }}</p>
+        <p>{{ c.description }}</p>
+        <p class="muted">Módulos: {{ c.modules|length }} ·
+           Formandos: {{ c.enrollments|length }}</p>
+        <a href="{{ url_for('course_manage', course_id=c.id) }}" class="btn">
+            Gerir curso
+        </a>
+        <form method="post" action="{{ url_for('delete_course', course_id=c.id) }}" onsubmit="return confirm('Tens a certeza que queres apagar este curso? Todos os módulos e alunos serão removidos.');">
+            <button class="btn danger" type="submit" title="Apagar Curso" style="margin:0; padding: 10px 15px;">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </form>
+
+    </div>
+    {% else %}
+    <p>Ainda não criaste nenhum curso.</p>
+    {% endfor %}
+</div>
+
+<div class="quick-links">
+    <a href="{{ url_for('course_new') }}" class="btn btn-primary">
+        ➕ Publicar novo curso
+    </a>
+    <a href="{{ url_for('trainer_stats') }}" class="btn">
+        📊 Ver estatísticas globais
+    </a>
+</div>
+
+{% endblock %}

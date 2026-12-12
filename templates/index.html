@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}AcademyInfotec - Aprenda Online{% endblock %}
+
+{% block content %}
+
+<!-- 1. CARROSSEL DE IMAGENS -->
+{% if carousel_images %}
+<div class="carousel-container">
+    <div class="carousel-slides">
+        {% for img in carousel_images %}
+        <div class="carousel-slide {{ 'active' if loop.first }}">
+            <!-- Fundo desfocado -->
+            <div class="carousel-bg" style="background-image: url('{{ url_for('static', filename='uploads/carousel/' + img.image_file) }}');"></div>
+            <!-- Imagem real -->
+            <img src="{{ url_for('static', filename='uploads/carousel/' + img.image_file) }}" class="carousel-img" alt="{{ img.title }}">
+
+            <div class="carousel-content">
+                {% if img.title %}<h2>{{ img.title }}</h2>{% endif %}
+                {% if img.subtitle %}<p>{{ img.subtitle }}</p>{% endif %}
+                {% if img.link_url %}
+                    <a href="{{ img.link_url }}" class="btn btn-primary">Saber mais</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <button class="carousel-btn prev" onclick="moveSlide(-1)">&#10094;</button>
+    <button class="carousel-btn next" onclick="moveSlide(1)">&#10095;</button>
+</div>
+
+{% else %}
+<!-- Se não houver imagens no carrossel, mostra a Hero normal -->
+<section class="hero-modern">
+    <div class="hero-text">
+        <h1>Transforme o seu futuro com cursos profissionais</h1>
+        <p>Aprenda no seu ritmo, com os melhores formadores de Angola. Certificação válida e acesso a materiais exclusivos.</p>
+        <div class="hero-buttons">
+            <a href="#cursos" class="btn btn-primary"><i class="fa-solid fa-rocket"></i> Começar a Aprender</a>
+            <a href="{{ url_for('trainer_login') }}" class="btn"><i class="fa-solid fa-briefcase"></i> Publicar Curso</a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- MENSAGEM DE BOAS-VINDAS (Se o aluno estiver logado) -->
+{% if current_student %}
+<div class="resume-card" style="margin-bottom: 30px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;">
+    <span><i class="fa-solid fa-hand-wave"></i> Olá, <strong>{{ current_student.full_name }}</strong>!</span>
+    <a class="btn btn-primary" href="{{ url_for('student_room', enrollment_id=current_student.id) }}">
+       Continuar na minha sala
+    </a>
+    <a class="btn" href="{{ url_for('student_logout') }}">Sair</a>
+</div>
+{% endif %}
+
+<!-- 2. VANTAGENS -->
+<section class="features">
+    <div class="feature-card">
+        <div class="icon-box"><i class="fa-solid fa-laptop-code"></i></div>
+        <h3>Aulas Interativas</h3>
+        <p>Acede a vídeos, PDFs e textos criados pelos melhores profissionais do mercado.</p>
+    </div>
+    <div class="feature-card">
+        <div class="icon-box"><i class="fa-solid fa-certificate"></i></div>
+        <h3>Certificado Válido</h3>
+        <p>Obtenha um certificado com QR Code e assinatura digital ao concluir os módulos.</p>
+    </div>
+    <div class="feature-card">
+        <div class="icon-box"><i class="fa-solid fa-comments"></i></div>
+        <h3>Suporte Direto</h3>
+        <p>Tire dúvidas diretamente com o formador e interaja no fórum da turma.</p>
+    </div>
+</section>
+
+<!-- 3. PESQUISA -->
+<div class="section-header" id="cursos">
+    <h2>Catálogo de Cursos</h2>
+    <form method="get" class="search-bar-modern">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" name="q" placeholder="Pesquisar por nome ou código..." value="{{ q }}">
+        <select name="cat">
+            <option value="">Todas as categorias</option>
+            {% for c in categories %}
+                <option value="{{ c }}" {{ 'selected' if c == cat }}>{{ c }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary" type="submit">Filtrar</button>
+    </form>
+</div>
+
+<!-- 4. GRELHA DE CURSOS -->
+<div class="grid">
+    {% for c in courses %}
+    <div class="course-card">
+        <div class="course-image">
+            {% if c.cover_image %}
+                <img src="{{ url_for('static', filename='uploads/covers/' + c.cover_image) }}" alt="{{ c.title }}">
+            {% else %}
+                <div class="placeholder-img"><i class="fa-solid fa-book"></i></div>
+            {% endif %}
+            <span class="category-badge">{{ c.category }}</span>
+        </div>
+        <div class="course-content">
+            <h3>{{ c.title }}</h3>
+            <p class="instructor"><i class="fa-solid fa-user-tie"></i> {{ c.trainer.name }}</p>
+            <p class="desc">{{ c.description[:90] }}{% if c.description|length > 90 %}...{% endif %}</p>
+            <div class="course-footer">
+                <a href="{{ url_for('enroll', course_id=c.id) }}" class="btn btn-primary">Inscrever-me <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <p class="muted" style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+        Nenhum curso encontrado com esses filtros.
+    </p>
+    {% endfor %}
+</div>
+
+<!-- Link de Login para quem já tem conta -->
+<hr style="margin-top: 40px; border-color: #e2e8f0;">
+<p class="muted" style="text-align:center">
+    Já tens sala? <a href="{{ url_for('student_login') }}" style="color: #2563eb; font-weight: bold; text-decoration: none;">Entra com o teu B.I. e password</a>.
+</p>
+
+{% endblock %}
+
+<!-- 5. SCRIPTS (Apenas para o carrossel) -->
+{% block scripts %}
+<script>
+let currentSlide = 0;
+const slides = document.querySelectorAll('.carousel-slide');
+if (slides.length > 0) {
+    function showSlide(n) {
+        slides[currentSlide].classList.remove('active');
+        currentSlide = (n + slides.length) % slides.length;
+        slides[currentSlide].classList.add('active');
+    }
+    function moveSlide(n) { showSlide(currentSlide + n); }
+    // 5000 = 5 segundos
+    setInterval(() => moveSlide(1), 5000);
+}
+</script>
+{% endblock %}

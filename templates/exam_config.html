@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Avaliação — {{ module.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb">
+    <a href="{{ url_for('course_manage', course_id=course.id) }}">← {{ course.title }}</a>
+    <span>/ Módulo {{ module.order }} / Avaliação</span>
+</div>
+
+<h1>🎯 Configuração da avaliação</h1>
+<p class="muted">Módulo {{ module.order }} — {{ module.title }}</p>
+
+<div class="grid-2">
+    <div class="panel">
+        <h3>⚙️ Parâmetros</h3>
+        <form method="post">
+            <label>Nota mínima de aprovação (0-20)</label>
+            <input type="number" name="passing_grade" min="0" max="20"
+                   value="{{ module.passing_grade }}">
+
+            <label class="check">
+                <input type="checkbox" name="allow_retake"
+                       {{ 'checked' if module.allow_retake }}>
+                Permitir repetir a avaliação
+            </label>
+
+            <label class="check">
+                <input type="checkbox" name="shuffle_questions"
+                       {{ 'checked' if module.shuffle_questions }}>
+                Embaralhar a ordem das questões
+            </label>
+
+            <label>Tempo limite em minutos (vazio = sem limite)</label>
+            <input type="number" name="time_limit_minutes" min="1"
+                   value="{{ module.time_limit_minutes or '' }}">
+
+            <button class="btn btn-primary" type="submit">Guardar</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h3>📈 Estatísticas rápidas</h3>
+        <p>Formandos avaliados: <strong>{{ stats.total_students }}</strong></p>
+        <p>Tentativas totais: <strong>{{ stats.total_attempts }}</strong></p>
+        <p>Nota média: <strong>{{ stats.avg_grade }}/20</strong></p>
+        <p>Aprovação: <strong>{{ stats.approval_rate }}%</strong>
+           ({{ stats.approved }} aprovados / {{ stats.failed }} reprovados)</p>
+        <a class="btn" href="{{ url_for('exam_stats', module_id=module.id) }}">
+            Ver estatísticas completas
+        </a>
+    </div>
+</div>
+
+<h2 class="section-title">📋 Questões ({{ module.questions|length }})</h2>
+{% for q in module.questions %}
+<div class="question-row">
+    <div>
+        <strong>{{ loop.index }}. {{ q.text }}</strong>
+        <p class="muted small">
+            A) {{ q.option_a }} · B) {{ q.option_b }}
+            {% if q.option_c %} · C) {{ q.option_c }}{% endif %}
+            {% if q.option_d %} · D) {{ q.option_d }}{% endif %}
+        </p>
+        <p class="ok small">✅ Correta: {{ q.correct|upper }}</p>
+    </div>
+    <form method="post" action="{{ url_for('delete_question', qid=q.id) }}"
+          onsubmit="return confirm('Apagar esta questão?')">
+        <button class="btn small danger" type="submit">🗑️</button>
+    </form>
+</div>
+{% else %}
+<p class="muted">Ainda não há questões.</p>
+{% endfor %}
+
+<h3>➕ Adicionar questão</h3>
+<form method="post" action="{{ url_for('add_question', module_id=module.id) }}"
+      class="form-block">
+    <textarea name="text" placeholder="Pergunta" required style="width:100%"></textarea>
+    <input type="text" name="option_a" placeholder="Opção A" required>
+    <input type="text" name="option_b" placeholder="Opção B" required>
+    <input type="text" name="option_c" placeholder="Opção C (opcional)">
+    <input type="text" name="option_d" placeholder="Opção D (opcional)">
+    <select name="correct">
+        <option value="a">Correta: A</option>
+        <option value="b">Correta: B</option>
+        <option value="c">Correta: C</option>
+        <option value="d">Correta: D</option>
+    </select>
+    <button class="btn btn-primary" type="submit">Adicionar questão</button>
+</form>
+{% endblock %}

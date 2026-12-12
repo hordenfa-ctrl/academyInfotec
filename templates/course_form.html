@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Novo Curso{% endblock %}
+{% block content %}
+<div class="form-box">
+    <h1>Publicar novo curso</h1>
+    <!-- O enctype é OBRIGATÓRIO para upload de imagens -->
+    <form method="post" enctype="multipart/form-data">
+        <label>Título</label>
+        <input type="text" name="title" required>
+
+        <label>Descrição</label>
+        <textarea name="description" required rows="3"></textarea>
+
+        <label>Categoria</label>
+        <input type="text" name="category" value="Geral">
+
+        <label>Código único (ex.: INF002)</label>
+        <input type="text" name="code" required>
+
+        <label>Imagem de Capa (JPG/PNG)</label>
+        <input type="file" name="cover" accept="image/*">
+        <small class="muted">Recomendado: Imagem horizontal (ex: 1200x600px)</small>
+
+        <button class="btn btn-primary" type="submit" style="width:100%; margin-top:20px;">Criar curso</button>
+    </form>
+</div>
+{% endblock %}

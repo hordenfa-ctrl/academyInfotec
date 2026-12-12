@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Resultado{% endblock %}
+{% block content %}
+<div class="result-box {{ 'aprovado' if passed else 'reprovado' }}">
+    <h1>{{ '✅ Aprovado' if passed else '❌ Reprovado' }}</h1>
+    <p>Avaliação: <strong>{{ module.title }}</strong></p>
+    <p class="muted">Tentativa nº {{ result.attempt }}</p>
+    <p>Respostas certas: <strong>{{ result.score }} / {{ result.total }}</strong></p>
+    <p class="big-nota">Nota: <strong>{{ nota }}/20</strong></p>
+    <p class="muted small">Nota mínima: {{ module.passing_grade }}/20</p>
+</div>
+
+<h2 class="section-title">📋 Revisão das respostas</h2>
+{% for d in details %}
+<div class="question-review {{ 'right' if d.correct else 'wrong' }}">
+    <p><strong>{{ loop.index }}. {{ d.q.text }}</strong></p>
+    <p class="muted">A tua resposta:
+        <span class="{{ 'ok' if d.correct else 'ko' }}">
+            {{ d.picked|upper if d.picked else '—' }}
+            {% if d.picked %}
+                ({{ {'a':d.q.option_a,'b':d.q.option_b,'c':d.q.option_c,'d':d.q.option_d}[d.picked] }})
+            {% endif %}
+        </span>
+    </p>
+    {% if not d.correct %}
+    <p class="ok">Resposta correta: <strong>{{ d.q.correct|upper }}</strong>
+        ({{ {'a':d.q.option_a,'b':d.q.option_b,'c':d.q.option_c,'d':d.q.option_d}[d.q.correct] }})
+    </p>
+    {% endif %}
+</div>
+{% endfor %}
+
+<div style="text-align:center; margin-top:20px">
+    <a class="btn" href="{{ url_for('student_room', enrollment_id=enrollment.id) }}">
+        ← Voltar à sala
+    </a>
+    {% if module.allow_retake %}
+    <a class="btn btn-primary"
+       href="{{ url_for('exam', enrollment_id=enrollment.id, module_id=module.id) }}">
+        🔁 Repetir avaliação
+    </a>
+    {% endif %}
+</div>
+{% endblock %}

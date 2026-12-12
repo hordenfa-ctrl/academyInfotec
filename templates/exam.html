@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Avaliação — {{ module.title }}{% endblock %}
+{% block content %}
+<h1>Avaliação: {{ module.title }}</h1>
+<p class="muted">Curso: {{ enrollment.course.title }} · Formando: {{ enrollment.full_name }}</p>
+
+<form method="post" class="exam-form">
+    {% for q in questions %}
+    <div class="question">
+        <p><strong>{{ loop.index }}. {{ q.text }}</strong></p>
+        <label><input type="radio" name="q{{ q.id }}" value="a" required> {{ q.option_a }}</label>
+        <label><input type="radio" name="q{{ q.id }}" value="b"> {{ q.option_b }}</label>
+        {% if q.option_c %}
+        <label><input type="radio" name="q{{ q.id }}" value="c"> {{ q.option_c }}</label>
+        {% endif %}
+        {% if q.option_d %}
+        <label><input type="radio" name="q{{ q.id }}" value="d"> {{ q.option_d }}</label>
+        {% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Submeter respostas</button>
+</form>
+{% endblock %}

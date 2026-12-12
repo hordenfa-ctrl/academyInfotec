@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Login - Formador{% endblock %}
+{% block content %}
+<div class="form-box">
+    <h1 style="text-align:center;"><i class="fa-solid fa-chalkboard-user"></i> Área do Formador</h1>
+    <p class="muted" style="text-align:center; margin-bottom: 20px;">Acede aos teus cursos e formandos.</p>
+
+    <form method="post">
+        <label>Email</label>
+        <input type="email" name="email" required placeholder="o.teu@email.com">
+
+        <label>Password</label>
+        <input type="password" name="password" required>
+
+        <button class="btn btn-primary" type="submit" style="width:100%; margin-top:20px;">Entrar</button>
+    </form>
+
+    <p class="muted small" style="text-align:center; margin-top:20px;">
+        Ainda não tens conta? <a href="{{ url_for('trainer_register') }}" style="color: #2563eb; font-weight: bold;">Regista-te aqui</a>.
+    </p>
+</div>
+{% endblock %}

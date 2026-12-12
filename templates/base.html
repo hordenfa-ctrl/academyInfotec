@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AcademyInfotec{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=6">
+</head>
+<body>
+<header class="navbar">
+    <a href="{{ url_for('index') }}" class="brand"><i class="fa-solid fa-graduation-cap"></i> AcademyInfotec</a>
+
+    <button class="menu-toggle" type="button" onclick="document.querySelector('.navbar nav').classList.toggle('open')">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <nav>
+        <a href="{{ url_for('index') }}"><i class="fa-solid fa-house"></i> Início</a>
+
+        <!-- ÁREA DO ADMINISTRADOR -->
+        {% if session.get('admin_id') %}
+            <a href="{{ url_for('admin_dashboard') }}"><i class="fa-solid fa-shield-halved"></i> Painel Admin</a>
+            <a href="{{ url_for('admin_payments') }}" style="color: #fbbf24;"><i class="fa-solid fa-file-invoice-dollar"></i> Pagamentos</a>
+            <a href="{{ url_for('admin_carousel') }}" style="color: #fbbf24;"><i class="fa-solid fa-images"></i> Carrossel</a>
+            <a href="{{ url_for('admin_logout') }}" class="btn-logout"><i class="fa-solid fa-power-off"></i> Sair</a>
+
+        <!-- ÁREA DO FORMADOR -->
+        {% elif session.get('trainer_id') %}
+            <a href="{{ url_for('trainer_dashboard') }}"><i class="fa-solid fa-chalkboard-user"></i> Meus Cursos</a>
+            <a href="{{ url_for('trainer_logout') }}" class="btn-logout"><i class="fa-solid fa-power-off"></i> Sair</a>
+
+        <!-- ÁREA DO FORMANDO -->
+        {% elif session.get('student_id') %}
+            <a href="{{ url_for('student_courses') }}"><i class="fa-solid fa-book-open"></i> Minhas Salas</a>
+            <a href="{{ url_for('student_logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Sair</a>
+
+        <!-- VISITANTE -->
+        {% else %}
+            <a href="{{ url_for('student_login') }}"><i class="fa-solid fa-user-graduate"></i> Entrar (Formando)</a>
+            <a href="{{ url_for('trainer_login') }}"><i class="fa-solid fa-chalkboard-user"></i> Área do Formador</a>
+            <a href="{{ url_for('admin_login') }}" style="color: #fbbf24;"><i class="fa-solid fa-shield-halved"></i> Admin</a>
+        {% endif %}
+    </nav>
+</header>
+
+<main class="container">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}
+            <div class="flash {{ cat }}">{{ msg }}</div>
+        {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <p>© 2024 AcademyInfotec - Sistema Inteligente de Cursos Profissionais</p>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>
