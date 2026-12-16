@@ -16,7 +16,7 @@
 
     <hr>
 
-    {% set file_url = url_for('static', filename='uploads/' + material.file_path) if material.file_path else '' %}
+    {% set file_url = material.file_path if material.file_path else '' %}
 
     {% if material.type == 'text' %}
         <div class="text-content">{{ material.content }}</div>

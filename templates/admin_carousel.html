@@ -33,7 +33,7 @@
         <h3>Imagens Ativas ({{ images|length }})</h3>
         {% for img in images %}
         <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px; background:#f8fafc; padding:10px; border-radius:8px;">
-            <img src="{{ url_for('static', filename='uploads/carousel/' + img.image_file) }}" style="width:100px; height:60px; object-fit:cover; border-radius:6px;">
+            <img src="{{ img.image_file }}" style="width:100px; height:60px; object-fit:cover; border-radius:6px;">
             <div style="flex:1;">
                 <strong>{{ img.title or 'Sem título' }}</strong><br>
                 <small class="muted">{{ img.created_at.strftime('%d/%m/%Y') }}</small>

@@ -39,7 +39,7 @@
         <div class="doc-status">
             <span>B.I. / Passaporte:</span>
             {% if enrollment.bi_doc_path %}
-                <a href="{{ url_for('static', filename='uploads/documents/' + enrollment.bi_doc_path) }}" target="_blank" class="badge ok"><i class="fa-solid fa-check"></i> Anexado</a>
+                <a href="{{ enrollment.bi_doc_path }}" target="_blank" class="badge ok"><i class="fa-solid fa-check"></i> Anexado</a>
             {% else %}
                 <span class="badge pending">Pendente</span>
             {% endif %}
@@ -48,7 +48,7 @@
         <div class="doc-status">
             <span>Certificado Anterior:</span>
             {% if enrollment.cert_doc_path %}
-                <a href="{{ url_for('static', filename='uploads/documents/' + enrollment.cert_doc_path) }}" target="_blank" class="badge ok"><i class="fa-solid fa-check"></i> Anexado</a>
+                <a href="{{ enrollment.cert_doc_path }}" target="_blank" class="badge ok"><i class="fa-solid fa-check"></i> Anexado</a>
             {% else %}
                 <span class="badge pending">Pendente</span>
             {% endif %}
@@ -77,7 +77,7 @@
             {% else %}
                 <p class="ko"><i class="fa-solid fa-circle-xmark"></i> <strong>Comprovativo Rejeitado.</strong> Por favor, envia novamente um comprovativo válido.</p>
             {% endif %}
-            <a href="{{ url_for('static', filename='uploads/payments/' + my_payment.receipt_path) }}" target="_blank" class="btn small" style="margin-bottom:10px;">Ver o meu comprovativo</a>
+            <a href="{{ my_payment.receipt_path }}" target="_blank" class="btn small">Ver o meu comprovativo</a>
         {% else %}
             <p class="muted small">Para emitir o certificado, precisas de pagar a taxa do curso e anexar o comprovativo.</p>
         {% endif %}

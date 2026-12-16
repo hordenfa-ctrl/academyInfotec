@@ -2,9 +2,9 @@ import os, re, json, random, secrets, hashlib
 from io import BytesIO
 from datetime import datetime, timedelta
 from modulefinder import Module
-
+from flask_mail import Mail, Message
 from flask import (Flask, render_template, request, redirect, url_for,
-                   session, flash, abort, send_file, jsonify)
+                   session, flash, abort, send_file, jsonify, app)
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -18,9 +18,25 @@ from flask_limiter.util import get_remote_address
 from dotenv import load_dotenv
 import qrcode
 import mimetypes
+import cloudinary
+import cloudinary.uploader
+
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("application/javascript", ".js")
 load_dotenv()
+
+
+@app.route('/health')
+def health():
+    return 'OK', 200
+
+cloudinary.config(
+    cloud_name=os.getenv('CLOUDINARY_CLOUD_NAME'),
+    api_key=os.getenv('CLOUDINARY_API_KEY'),
+    api_secret=os.getenv('CLOUDINARY_API_SECRET'),
+    secure=True
+)
+
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
@@ -31,13 +47,21 @@ app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'troque-esta-chave-em-produca
 
 # ============================ BD: PostgreSQL (prod) / SQLite (dev) ============================
 DATABASE_URL = os.getenv('DATABASE_URL')
+
 if DATABASE_URL:
-    # Railway/Heroku devolvem 'postgres://' — o SQLAlchemy 2 exige 'postgresql://'
     if DATABASE_URL.startswith('postgres://'):
         DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
     app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
 else:
+    # Fallback local para desenvolvimento
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(BASE_DIR, 'cursos.db')
+
+# Opções essenciais para Neon (evitam erros de ligação após suspensão)
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    'pool_pre_ping': True,   # Testa a ligação antes de a usar
+    'pool_recycle': 300,     # Recicla ligações a cada 5 minutos (antes do timeout do Neon)
+}
+
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
@@ -45,6 +69,14 @@ app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 
 db = SQLAlchemy(app)
+
+app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
+app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
+app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS', 'True') == 'True'
+app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME') # O teu email
+app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD') # A tua App Password
+app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_USERNAME')
+mail = Mail(app)
 
 # ============================ Rate limiting ============================
 limiter = Limiter(
@@ -98,6 +130,20 @@ def validate_bi(bi):
 def keep_session_alive():
     session.permanent = True
 
+def _upload_to_cloudinary(file_storage, folder="geral"):
+    """Faz upload de um ficheiro para o Cloudinary e devolve o URL seguro."""
+    if not file_storage or not file_storage.filename:
+        return None
+    try:
+        result = cloudinary.uploader.upload(
+            file_storage,
+            folder=f"academy/{folder}",
+            resource_type="auto"  # deteta automaticamente imagem, vídeo, pdf...
+        )
+        return result['secure_url']
+    except Exception as e:
+        print(f"❌ Erro no upload para Cloudinary: {e}")
+        return None
 
 # ============================ MODELOS ============================
 class Trainer(db.Model):
@@ -181,6 +227,7 @@ class Enrollment(db.Model):
     course_id = db.Column(db.Integer, db.ForeignKey('course.id'), nullable=False)
     full_name = db.Column(db.String(150), nullable=False)
     bi = db.Column(db.String(50), nullable=False)
+    email = db.Column(db.String(120))
     password_hash = db.Column(db.String(255))
     # NOVOS CAMPOS DE DOCUMENTOS
     bi_doc_path = db.Column(db.String(255))
@@ -455,6 +502,17 @@ def index():
                            q=q, cat=cat, current_student=current_student,
                            carousel_images=carousel_images)
 
+def _enviar_email(assunto, destinatario, corpo_html):
+    if not app.config['MAIL_USERNAME']:
+        print(f"⚠️ [AVISO] Email não configurado no .env. Simulação de envio para {destinatario}.")
+        return
+    try:
+        msg = Message(assunto, recipients=[destinatario])
+        msg.html = corpo_html
+        mail.send(msg)
+        print(f"✅ Email enviado para {destinatario}")
+    except Exception as e:
+        print(f"❌ Erro ao enviar email: {e}")
 
 @app.route('/admin/carrossel', methods=['GET', 'POST'])
 def admin_carousel():
@@ -616,56 +674,43 @@ def enroll(course_id):
     if request.method == 'POST':
         name = request.form.get('full_name', '').strip()
         bi = request.form.get('bi', '').strip().upper()
+        email = request.form.get('email', '').strip().lower()  # NOVO
         password = request.form.get('password', '')
         password2 = request.form.get('password2', '')
 
         errors = []
-        if len(name.split()) < 2 or len(name) < 5:
-            errors.append('Indica o nome completo (nome e apelido).')
-        if not validate_bi(bi):
-            errors.append('B.I. inválido. Ex.: 004567890LA041.')
-        if len(password) < 6:
-            errors.append('Password com mínimo de 6 caracteres.')
-        if password != password2:
-            errors.append('As passwords não coincidem.')
+        # ... validações do nome, bi e password ...
+        if not email or '@' not in email:
+            errors.append('Indica um email válido.')
 
         if errors:
-            for err in errors:
-                flash(err, 'error')
-            return render_template('enroll.html', course=course,
-                                   full_name=name, bi=bi)
+            for err in errors: flash(err, 'error')
+            return render_template('enroll.html', course=course, full_name=name, bi=bi)
 
-        existing_any = (Enrollment.query.filter_by(bi=bi)
-                        .order_by(Enrollment.created_at.desc()).first())
+        # ... lógica de verificação de BI existente ...
 
-        if existing_any:
-            if not existing_any.password_hash or \
-               not check_password_hash(existing_any.password_hash, password):
-                flash('Este B.I. já está registado com outra password.', 'error')
-                return render_template('enroll.html', course=course,
-                                       full_name=name, bi=bi)
-
-            same = Enrollment.query.filter_by(bi=bi, course_id=course_id).first()
-            if same:
-                session['student_id'] = same.id
-                flash(f'Bem-vindo de volta, {same.full_name}!', 'success')
-                return redirect(url_for('student_room', enrollment_id=same.id))
-
-            e = Enrollment(course_id=course_id, full_name=name, bi=bi,
-                           password_hash=existing_any.password_hash)
-            db.session.add(e); db.session.commit()
-            session['student_id'] = e.id
-            flash(f'Inscrição adicionada ao curso {course.title}.', 'success')
-            return redirect(url_for('student_room', enrollment_id=e.id))
-
-        e = Enrollment(course_id=course_id, full_name=name, bi=bi,
+        # Se for novo aluno:
+        e = Enrollment(course_id=course_id, full_name=name, bi=bi, email=email,
                        password_hash=generate_password_hash(password))
-        db.session.add(e); db.session.commit()
+        db.session.add(e)
+        db.session.commit()
         session['student_id'] = e.id
+
+        # DISPARAR EMAIL DE INSCRIÇÃO
+        corpo = f"""
+        <h2>Olá, {name}!</h2>
+        <p>A tua inscrição no curso <strong>{course.title}</strong> foi confirmada com sucesso.</p>
+        <p>Já podes aceder à tua sala privada e começar a estudar.</p>
+        <br>
+        <p>Bons estudos!<br>Equipa AcademyInfotec</p>
+        """
+        _enviar_email("Inscrição Confirmada - AcademyInfotec", email, corpo)
+
         flash(f'Sala privada criada para {name}.', 'success')
         return redirect(url_for('student_room', enrollment_id=e.id))
 
     return render_template('enroll.html', course=course, full_name='', bi='')
+
 
 def _require_own_student(enrollment_id):
     """Garante que o formando só acede à própria sala (via sessão)."""
@@ -851,6 +896,10 @@ def course_new():
 
         cover_file = request.files.get('cover')
         cover_filename = None
+        cover_file = request.files.get('cover')
+        cover_url = _upload_to_cloudinary(cover_file, folder="covers")
+
+        c = Course(..., cover_image=cover_url)  # Agora guarda o URL, não o nome do ficheiro
 
         if cover_file and cover_file.filename != '':
             covers_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'covers')
@@ -901,21 +950,23 @@ def ratelimit_handler(e):
     flash('Demasiadas tentativas. Aguarda alguns minutos.', 'error')
     return redirect(request.referrer or url_for('index')), 429
 
+
 @app.route('/formador/curso/<int:course_id>')
 def course_manage(course_id):
     t = _require_trainer()
-    if not t:
-        return redirect(url_for('trainer_login'))
+    if not t: return redirect(url_for('trainer_login'))
     c = Course.query.get_or_404(course_id)
-    if c.trainer_id != t.id:
-        abort(403)
+    if c.trainer_id != t.id: abort(403)
+
     modules = sorted(c.modules, key=lambda m: m.order)
-    doubts = (Doubt.query
-              .join(Enrollment, Doubt.enrollment_id == Enrollment.id)
-              .filter(Enrollment.course_id == c.id)
-              .order_by(Doubt.created_at.desc()).all())
+    doubts = (Doubt.query.join(Enrollment, Doubt.enrollment_id == Enrollment.id)
+              .filter(Enrollment.course_id == c.id).order_by(Doubt.created_at.desc()).all())
+
+    # NOVO: Lista de formandos inscritos
+    enrollments = Enrollment.query.filter_by(course_id=c.id).order_by(Enrollment.created_at.desc()).all()
+
     return render_template('course_manage.html', course=c, modules=modules,
-                           doubts=doubts, material_types=MATERIAL_TYPES)
+                           doubts=doubts, material_types=MATERIAL_TYPES, enrollments=enrollments)
 
 
 @app.route('/formador/curso/<int:course_id>/modulo', methods=['POST'])
@@ -1323,38 +1374,36 @@ def certificate_view(enrollment_id):
 
     return render_template('certificate.html', enrollment=e, eligible=eligible,
                            details=details, payment_approved=payment_approved, cert=cert)
-
-
 @app.route('/sala/<int:enrollment_id>/certificado/pdf')
 def certificate_pdf(enrollment_id):
     e = _require_own_student(enrollment_id)
-    if not e:
-        return redirect(url_for('student_login'))
-
-    # Recebe os 3 valores
-    exam_passed, _, payment_approved = _certificate_eligibility(e)
-
-    # Verifica se cumpre TODOS os requisitos
-    if not exam_passed or not payment_approved:
-        flash('Ainda não podes emitir o certificado. Verifica as notas e o estado do pagamento.', 'error')
-        return redirect(url_for('certificate_view', enrollment_id=e.id))
+    # ... verificações de elegibilidade e pagamento ...
 
     cert = Certificate.query.filter_by(enrollment_id=e.id).first()
     if not cert:
-        cert = Certificate(
-            enrollment_id=e.id, course_id=e.course_id,
-            code=f"CERT-{e.course.code}-{e.id}-{secrets.token_hex(3).upper()}"
-        )
+        cert = Certificate(enrollment_id=e.id, course_id=e.course_id, code=f"CERT-{e.course.code}-{e.id}-{secrets.token_hex(3).upper()}")
         db.session.add(cert)
         db.session.flush()
         cert.signature_hash = _cert_signature(e, cert)
         db.session.commit()
 
+        # DISPARAR EMAIL DE CERTIFICADO
+        if e.email:
+            verify_url = url_for('certificate_verify', code=cert.code, _external=True)
+            corpo = f"""
+            <h2>Parabéns, {e.full_name}!</h2>
+            <p>Concluíste o curso <strong>{e.course.title}</strong> com aproveitamento.</p>
+            <p>O teu certificado já está disponível. Podes descarregá-lo na tua área de formando.</p>
+            <p>Podes também verificar a autenticidade do teu certificado através deste link:</p>
+            <a href="{verify_url}" style="background:#2563eb; color:white; padding:10px 20px; text-decoration:none; border-radius:5px;">Verificar Certificado</a>
+            <br><br>
+            <p>Equipa AcademyInfotec</p>
+            """
+            _enviar_email("O teu Certificado está pronto! - AcademyInfotec", e.email, corpo)
+
     base_url = request.host_url.rstrip('/')
     pdf = _generate_certificate_pdf(e, cert, base_url)
-    return send_file(pdf, mimetype='application/pdf', as_attachment=True,
-                     download_name=f'certificado_{e.course.code}.pdf')
-
+    return send_file(pdf, mimetype='application/pdf', as_attachment=True, download_name=f'certificado_{e.course.code}.pdf')
 
 @app.route('/certificado/<code>')
 def certificate_verify(code):

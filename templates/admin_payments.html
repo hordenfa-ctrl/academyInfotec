@@ -30,7 +30,7 @@
                 <td>{{ p.enrollment.course.title }}</td>
                 <td>{{ p.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
                 <td>
-                    <a href="{{ url_for('static', filename='uploads/payments/' + p.receipt_path) }}" target="_blank" class="btn small">
+                    <a href="{{ p.receipt_path }}" target="_blank" class="btn small">
                         <i class="fa-solid fa-eye"></i> Ver Ficheiro
                     </a>
                 </td>

@@ -15,6 +15,48 @@
     </a>
     <a class="btn" href="{{ url_for('forum', course_id=course.id) }}">🗣️ Fórum</a>
 </div>
+<!-- LISTA DE FORMANDOS INSCRITOS -->
+<details style="margin-top: 20px; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.05);">
+    <summary style="cursor: pointer; font-size: 1.2rem; font-weight: bold; color: #1e3a8a;">
+        👥 Formandos Inscritos ({{ enrollments|length }})
+    </summary>
+
+    <div class="table-wrap" style="margin-top: 15px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome Completo</th>
+                    <th>B.I.</th>
+                    <th>Email</th>
+                    <th>Data de Inscrição</th>
+                    <th>Estado Pagamento</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for enr in enrollments %}
+                {% set payment = enr.payments|sort(attribute='created_at')|last %}
+                <tr>
+                    <td><strong>{{ enr.full_name }}</strong></td>
+                    <td>{{ enr.bi }}</td>
+                    <td>{{ enr.email or '—' }}</td>
+                    <td>{{ enr.created_at.strftime('%d/%m/%Y') }}</td>
+                    <td>
+                        {% if payment and payment.status == 'approved' %}
+                            <span class="badge" style="background:#10b981; color:#fff;">Aprovado</span>
+                        {% elif payment and payment.status == 'pending' %}
+                            <span class="badge" style="background:#f59e0b; color:#fff;">Pendente</span>
+                        {% else %}
+                            <span class="badge" style="background:#ef4444; color:#fff;">Não enviado</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="muted" style="text-align:center;">Ainda não há formandos inscritos.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>
 
 <hr>
 <h2>➕ Adicionar módulo</h2>
