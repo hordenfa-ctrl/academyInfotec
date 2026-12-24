@@ -1674,7 +1674,7 @@ def seed():
     if not admin:
         admin = Trainer(name='Administrador',
                         email='admin@cursos.com',
-                        password=generate_password_hash('admin123'),
+                        password=generate_password_hash('Melphy22@@'),
                         is_admin=True)
         db.session.add(admin)
         db.session.commit()
