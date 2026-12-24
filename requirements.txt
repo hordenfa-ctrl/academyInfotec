@@ -9,3 +9,4 @@ Flask-Limiter
 psycopg2-binary
 python-dotenv
 gunicorn
+Cloudinary

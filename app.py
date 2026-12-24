@@ -1,10 +1,8 @@
 import os, re, json, random, secrets, hashlib
 from io import BytesIO
 from datetime import datetime, timedelta
-from modulefinder import Module
-from flask_mail import Mail, Message
 from flask import (Flask, render_template, request, redirect, url_for,
-                   session, flash, abort, send_file, jsonify, app)
+                   session, flash, abort, send_file, jsonify)
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -15,6 +13,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_mail import Mail, Message
 from dotenv import load_dotenv
 import qrcode
 import mimetypes
@@ -25,18 +24,12 @@ mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("application/javascript", ".js")
 load_dotenv()
 
-
-@app.route('/health')
-def health():
-    return 'OK', 200
-
 cloudinary.config(
     cloud_name=os.getenv('CLOUDINARY_CLOUD_NAME'),
     api_key=os.getenv('CLOUDINARY_API_KEY'),
     api_secret=os.getenv('CLOUDINARY_API_SECRET'),
     secure=True
 )
-
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
@@ -45,24 +38,18 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'troque-esta-chave-em-producao')
 
-# ============================ BD: PostgreSQL (prod) / SQLite (dev) ============================
 DATABASE_URL = os.getenv('DATABASE_URL')
-
 if DATABASE_URL:
     if DATABASE_URL.startswith('postgres://'):
         DATABASE_URL = DATABASE_URL.replace('postgres://', 'postgresql://', 1)
     app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
 else:
-    # Fallback local para desenvolvimento
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(BASE_DIR, 'cursos.db')
 
-# Opções essenciais para Neon (evitam erros de ligação após suspensão)
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-    'pool_pre_ping': True,   # Testa a ligação antes de a usar
-    'pool_recycle': 300,     # Recicla ligações a cada 5 minutos (antes do timeout do Neon)
+    'pool_pre_ping': True,
+    'pool_recycle': 300,
 }
-
-
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024
@@ -73,12 +60,11 @@ db = SQLAlchemy(app)
 app.config['MAIL_SERVER'] = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
 app.config['MAIL_PORT'] = int(os.getenv('MAIL_PORT', 587))
 app.config['MAIL_USE_TLS'] = os.getenv('MAIL_USE_TLS', 'True') == 'True'
-app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME') # O teu email
-app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD') # A tua App Password
+app.config['MAIL_USERNAME'] = os.getenv('MAIL_USERNAME')
+app.config['MAIL_PASSWORD'] = os.getenv('MAIL_PASSWORD')
 app.config['MAIL_DEFAULT_SENDER'] = os.getenv('MAIL_USERNAME')
 mail = Mail(app)
 
-# ============================ Rate limiting ============================
 limiter = Limiter(
     key_func=get_remote_address,
     app=app,
@@ -86,21 +72,6 @@ limiter = Limiter(
     default_limits=[],
 )
 
-BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
-app = Flask(__name__)
-app.config['SECRET_KEY'] = 'troque-esta-chave-em-producao'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(BASE_DIR, 'cursos.db')
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024        # 200 MB global
-app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
-
-db = SQLAlchemy(app)
-
-# Configuração dos tipos de material do formador
 MATERIAL_TYPES = {
     'text':  {'label': 'Conteúdo normal', 'exts': [],                          'max_mb': 0,   'icon': '📝'},
     'pdf':   {'label': 'Documento PDF',   'exts': ['pdf'],                     'max_mb': 20,  'icon': '📄'},
@@ -109,7 +80,7 @@ MATERIAL_TYPES = {
     'image': {'label': 'Imagem',          'exts': ['png','jpg','jpeg','gif'],  'max_mb': 8,   'icon': '🖼️'},
 }
 
-# ---------- helpers ----------
+
 def allowed_file(filename, mat_type):
     if '.' not in filename:
         return False
@@ -119,10 +90,8 @@ def allowed_file(filename, mat_type):
 
 def validate_bi(bi):
     bi = (bi or '').strip().upper()
-    # Formato clássico de Angola: 9 dígitos + 2 letras + 3 dígitos
     if re.fullmatch(r'\d{9}[A-Z]{2}\d{3}', bi):
         return True
-    # Formato genérico: 8-15 alfanuméricos
     return bool(re.fullmatch(r'[A-Z0-9]{8,15}', bi))
 
 
@@ -130,15 +99,15 @@ def validate_bi(bi):
 def keep_session_alive():
     session.permanent = True
 
+
 def _upload_to_cloudinary(file_storage, folder="geral"):
-    """Faz upload de um ficheiro para o Cloudinary e devolve o URL seguro."""
     if not file_storage or not file_storage.filename:
         return None
     try:
         result = cloudinary.uploader.upload(
             file_storage,
             folder=f"academy/{folder}",
-            resource_type="auto"  # deteta automaticamente imagem, vídeo, pdf...
+            resource_type="auto"
         )
         return result['secure_url']
     except Exception as e:
@@ -546,7 +515,6 @@ def admin_carousel():
     images = CarouselImage.query.order_by(CarouselImage.created_at.desc()).all()
     return render_template('admin_carousel.html', trainer=t, images=images)
 
-
 @app.route('/admin/carrossel/<int:img_id>/apagar', methods=['POST'])
 def delete_carousel(img_id):
     t = _require_super_admin()
@@ -781,7 +749,6 @@ def trainer_login():
         flash('Credenciais inválidas ou conta de Administrador (use a área Admin).', 'error')
     return render_template('trainer_login.html')
 
-
 @app.route('/formador/registo', methods=['GET', 'POST'])
 def trainer_register():
     if request.method == 'POST':
@@ -804,7 +771,6 @@ def trainer_register():
 
     return render_template('trainer_register.html')
 
-
 @app.route('/admin/login', methods=['GET', 'POST'])
 def admin_login():
     if request.method == 'POST':
@@ -820,7 +786,6 @@ def admin_login():
 
         flash('Credenciais inválidas ou sem permissão de Super Admin.', 'error')
     return render_template('admin_login.html')
-
 
 @app.route('/admin/logout')
 def admin_logout():
@@ -846,7 +811,6 @@ def _require_super_admin():
         abort(403)
     return t
 
-
 @app.route('/admin/dashboard')
 def admin_dashboard():
     t = _require_admin()  # Vamos criar esta função abaixo
@@ -855,7 +819,6 @@ def admin_dashboard():
     stats = _trainer_global_stats(t)  # Reutiliza a função de estatísticas que já tinhas
     return render_template('admin_dashboard.html', admin=t, stats=stats)
 
-
 @app.route('/formador/logout')
 @limiter.limit("10 per minute; 40 per hour", methods=["POST"])
 def trainer_logout():
@@ -863,12 +826,10 @@ def trainer_logout():
     flash('Sessão de formador terminada.', 'success')
     return redirect(url_for('index'))
 
-
 def _require_trainer():
     if 'trainer_id' not in session:
         return None
     return Trainer.query.get(session['trainer_id'])
-
 
 @app.route('/formador/dashboard')
 def trainer_dashboard():
@@ -878,11 +839,11 @@ def trainer_dashboard():
     courses = Course.query.filter_by(trainer_id=t.id).all()
     return render_template('trainer_dashboard.html', trainer=t, courses=courses)
 
-
 @app.route('/formador/curso/novo', methods=['GET', 'POST'])
 def course_new():
     t = _require_trainer()
-    if not t: return redirect(url_for('trainer_login'))
+    if not t:
+        return redirect(url_for('trainer_login'))
 
     if request.method == 'POST':
         title = request.form['title'].strip()
@@ -895,33 +856,23 @@ def course_new():
             return redirect(url_for('course_new'))
 
         cover_file = request.files.get('cover')
-        cover_filename = None
-        cover_file = request.files.get('cover')
-        cover_url = _upload_to_cloudinary(cover_file, folder="covers")
-
-        c = Course(..., cover_image=cover_url)  # Agora guarda o URL, não o nome do ficheiro
-
+        cover_url = None
         if cover_file and cover_file.filename != '':
-            covers_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'covers')
-            os.makedirs(covers_dir, exist_ok=True)
-
             ext = cover_file.filename.rsplit('.', 1)[1].lower()
             if ext in ['jpg', 'jpeg', 'png', 'webp']:
-                cover_filename = f"cover_{code}_{int(datetime.utcnow().timestamp())}.{ext}"
-                cover_file.save(os.path.join(covers_dir, cover_filename))
+                cover_url = _upload_to_cloudinary(cover_file, folder="covers")
             else:
                 flash('Formato de imagem inválido. Usa JPG, PNG ou WEBP.', 'error')
                 return redirect(url_for('course_new'))
 
         c = Course(title=title, description=desc, code=code, category=cat,
-                   cover_image=cover_filename, trainer_id=t.id)
+                   cover_image=cover_url, trainer_id=t.id)
         db.session.add(c)
         db.session.commit()
         flash('Curso criado com sucesso!', 'success')
         return redirect(url_for('course_manage', course_id=c.id))
 
     return render_template('course_form.html')
-
 
 @app.route('/formador/curso/<int:course_id>/apagar', methods=['POST'])
 def delete_course(course_id):
@@ -1713,8 +1664,10 @@ def admin_approve_payment(pay_id, action):
     db.session.commit()
     return redirect(url_for('admin_payments'))
 
+@app.route('/health')
+def health():
+    return 'OK', 200
 
-# ============================ SEED ============================
 def seed():
     db.create_all()
     admin = Trainer.query.filter_by(email='admin@cursos.com').first()
@@ -1757,10 +1710,12 @@ def init_app():
     with app.app_context():
         seed()
 
+
 # Executar sempre que o módulo é importado pelo Gunicorn
 init_app()
 
 if __name__ == '__main__':
     app.run(debug=True)
+
 
 
