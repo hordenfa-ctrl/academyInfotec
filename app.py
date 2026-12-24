@@ -486,7 +486,8 @@ def _enviar_email(assunto, destinatario, corpo_html):
 @app.route('/admin/carrossel', methods=['GET', 'POST'])
 def admin_carousel():
     t = _require_super_admin()
-    if not t or not t.is_admin: abort(403)  # Só o administrador principal pode aceder
+    if not t or not t.is_admin:
+        abort(403)
 
     if request.method == 'POST':
         file = request.files.get('image')
@@ -495,40 +496,38 @@ def admin_carousel():
         link_url = request.form.get('link_url', '').strip()
 
         if file and file.filename:
-            carousel_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'carousel')
-            os.makedirs(carousel_dir, exist_ok=True)
-
             ext = file.filename.rsplit('.', 1)[1].lower()
             if ext in ['jpg', 'jpeg', 'png', 'webp']:
-                filename = f"carousel_{int(datetime.utcnow().timestamp())}.{ext}"
-                file.save(os.path.join(carousel_dir, filename))
-
-                img = CarouselImage(image_file=filename, title=title, subtitle=subtitle, link_url=link_url)
-                db.session.add(img)
-                db.session.commit()
-                flash('Imagem adicionada ao carrossel!', 'success')
+                image_url = _upload_to_cloudinary(file, folder="carousel")
+                if image_url:
+                    img = CarouselImage(
+                        image_file=image_url,   # guarda o URL completo do Cloudinary
+                        title=title,
+                        subtitle=subtitle,
+                        link_url=link_url
+                    )
+                    db.session.add(img)
+                    db.session.commit()
+                    flash('Imagem adicionada ao carrossel!', 'success')
+                else:
+                    flash('Erro ao enviar para o Cloudinary. Verifica as variáveis de ambiente.', 'error')
             else:
                 flash('Formato inválido. Usa JPG, PNG ou WEBP.', 'error')
 
         return redirect(url_for('admin_carousel'))
-
     images = CarouselImage.query.order_by(CarouselImage.created_at.desc()).all()
     return render_template('admin_carousel.html', trainer=t, images=images)
 
 @app.route('/admin/carrossel/<int:img_id>/apagar', methods=['POST'])
 def delete_carousel(img_id):
     t = _require_super_admin()
-    if not t or not t.is_admin: abort(403)
+    if not t or not t.is_admin:
+        abort(403)
     img = CarouselImage.query.get_or_404(img_id)
-    try:
-        os.remove(os.path.join(app.config['UPLOAD_FOLDER'], 'carousel', img.image_file))
-    except OSError:
-        pass
     db.session.delete(img)
     db.session.commit()
     flash('Imagem removida do carrossel.', 'success')
     return redirect(url_for('admin_carousel'))
-
 
 @app.route('/entrar', methods=['GET', 'POST'])
 @limiter.limit("10 per minute; 40 per hour", methods=["POST"])
@@ -954,9 +953,10 @@ def add_material(module_id):
     else:
         f = request.files.get('file')
         if f and f.filename and allowed_file(f.filename, mtype):
-            fn = f"m{module_id}_{int(datetime.utcnow().timestamp())}_{secure_filename(f.filename)}"
-            f.save(os.path.join(app.config['UPLOAD_FOLDER'], fn))
-            file_path = fn
+            file_path = _upload_to_cloudinary(f, folder="materials")
+        else:
+            flash('Ficheiro inválido ou não enviado.', 'error')
+            return redirect(url_for('course_manage', course_id=m.course_id))
 
     # NOVO: Agendamento
     publish_at_str = request.form.get('publish_at')
@@ -1590,22 +1590,19 @@ def upload_documents(enrollment_id):
     if file and file.filename:
         ext = file.filename.rsplit('.', 1)[1].lower()
         if ext in ['pdf', 'jpg', 'jpeg', 'png']:
-            docs_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'documents')
-            os.makedirs(docs_dir, exist_ok=True)
-            filename = f"{doc_type}_{e.id}_{int(datetime.utcnow().timestamp())}.{ext}"
-            file.save(os.path.join(docs_dir, filename))
+            file_url = _upload_to_cloudinary(file, folder="documents")
+            if not file_url:
+                flash('Erro ao enviar documento.', 'error')
+                return redirect(url_for('student_room', enrollment_id=e.id))
 
             if doc_type == 'bi':
-                e.bi_doc_path = filename
+                e.bi_doc_path = file_url
             elif doc_type == 'certificado':
-                e.cert_doc_path = filename
+                e.cert_doc_path = file_url
             db.session.commit()
             flash('Documento anexado com sucesso!', 'success')
         else:
             flash('Formato inválido. Usa PDF ou Imagem.', 'error')
-
-    return redirect(url_for('student_room', enrollment_id=e.id))
-
 
 # --- ROTAS DO FORMANDO: PAGAMENTO ---
 @app.route('/sala/<int:enrollment_id>/pagamento', methods=['POST'])
@@ -1617,18 +1614,17 @@ def upload_payment(enrollment_id):
     if file and file.filename:
         ext = file.filename.rsplit('.', 1)[1].lower()
         if ext in ['pdf', 'jpg', 'jpeg', 'png']:
-            docs_dir = os.path.join(app.config['UPLOAD_FOLDER'], 'payments')
-            os.makedirs(docs_dir, exist_ok=True)
-            filename = f"recibo_{e.id}_{int(datetime.utcnow().timestamp())}.{ext}"
-            file.save(os.path.join(docs_dir, filename))
+            file_url = _upload_to_cloudinary(file, folder="payments")
+            if not file_url:
+                flash('Erro ao enviar comprovativo.', 'error')
+                return redirect(url_for('student_room', enrollment_id=e.id))
 
-            # Se já tinha um pagamento pendente/rejeitado, apaga o antigo
             old_payment = Payment.query.filter_by(enrollment_id=e.id).first()
             if old_payment:
                 db.session.delete(old_payment)
                 db.session.commit()
 
-            p = Payment(enrollment_id=e.id, receipt_path=filename, status='pending')
+            p = Payment(enrollment_id=e.id, receipt_path=file_url, status='pending')
             db.session.add(p)
             db.session.commit()
             flash('Comprovativo enviado! A aguardar validação do Administrador.', 'success')

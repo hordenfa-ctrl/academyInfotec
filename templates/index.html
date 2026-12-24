@@ -11,8 +11,8 @@
         <div class="carousel-slide {{ 'active' if loop.first }}">
             <!-- Fundo desfocado -->
             <div class="carousel-bg" style="background-image: url('{{ img.image_file }}');"></div>
-            <!-- Imagem real -->
             <img src="{{ img.image_file }}" class="carousel-img" alt="{{ img.title }}">
+
             <div class="carousel-content">
                 {% if img.title %}<h2>{{ img.title }}</h2>{% endif %}
                 {% if img.subtitle %}<p>{{ img.subtitle }}</p>{% endif %}
@@ -97,6 +97,7 @@
             {% else %}
                 <div class="placeholder-img"><i class="fa-solid fa-book"></i></div>
             {% endif %}
+
             <span class="category-badge">{{ c.category }}</span>
         </div>
         <div class="course-content">
