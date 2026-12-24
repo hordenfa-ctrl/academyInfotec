@@ -99,11 +99,11 @@ def validate_bi(bi):
 def keep_session_alive():
     session.permanent = True
 
-
 def _upload_to_cloudinary(file_storage, folder="geral"):
     if not file_storage or not file_storage.filename:
         return None
     try:
+        file_storage.seek(0)
         result = cloudinary.uploader.upload(
             file_storage,
             folder=f"academy/{folder}",
@@ -111,7 +111,7 @@ def _upload_to_cloudinary(file_storage, folder="geral"):
         )
         return result['secure_url']
     except Exception as e:
-        print(f"❌ Erro no upload para Cloudinary: {e}")
+        print(f"❌ Erro no upload para Cloudinary: {type(e).__name__}: {e}")
         return None
 
 # ============================ MODELOS ============================
@@ -1702,12 +1702,13 @@ def seed():
         m1.shuffle_questions = False
         db.session.commit()
 def init_app():
-    """Cria tabelas e cria admin se necessário (idempotente)."""
     with app.app_context():
+        cfg = cloudinary.config()
+        print("☁️ Cloudinary config -> cloud_name:", cfg.cloud_name,
+              "| api_key:", bool(cfg.api_key),
+              "| api_secret:", bool(cfg.api_secret))
         seed()
 
-
-# Executar sempre que o módulo é importado pelo Gunicorn
 init_app()
 
 if __name__ == '__main__':
